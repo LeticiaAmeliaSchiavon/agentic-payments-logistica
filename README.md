@@ -31,7 +31,7 @@ Os dados de negócio são **fictícios** (`apps/seller/src/data.ts`). O pagament
 Pré-requisitos: Node 22, AWS CLI v2 configurado e uma conta AWS com acesso a Bedrock na região.
 
 ```bash
-git clone <seu-repo> && cd x402-logistica
+git clone https://github.com/LeticiaAmeliaSchiavon/agentic-payments-logistica.git && cd agentic-payments-logistica
 npm ci
 npm run lint && npm run typecheck && npm test   # 21 testes, incluindo os 3 cenários
 npm run kpi -w apps/buyer                        # KPI nos 20 envios simulados
