@@ -1,0 +1,36 @@
+name: CI
+
+# Somente verificação. O deploy é MANUAL (cdk deploy no terminal) por exigência do desafio:
+# não adicione jobs de deploy, nem com aprovação manual.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Testes (seller, buyer, cenários, infra)
+        run: npm test
+      - name: Build do seller
+        run: npm run build -w apps/seller
+      - name: CDK synth (sem deploy)
+        run: npm run synth -w infra -- --quiet
+      - name: Varredura simples de segredos
+        run: |
+          if git grep -nE '(PRIVATE_KEY=|-----BEGIN (EC|RSA)? ?PRIVATE KEY|0x[0-9a-fA-F]{64}\b)' -- ':!package-lock.json' ':!.github/**' ':!**/*.test.ts' ':!test-utils/**' ':!apps/seller/src/data.ts' ':!apps/buyer/src/kms-signer.ts'; then
+            echo "Possível segredo encontrado"; exit 1; fi

@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { App } from "aws-cdk-lib";
+import { Match, Template } from "aws-cdk-lib/assertions";
+import { AgenticPaymentsStack } from "../lib/agentic-payments-stack.js";
+
+const app = new App({ context: { "aws:cdk:bundling-stacks": [] } });
+const stack = new AgenticPaymentsStack(app, "T", {
+  env: { account: "123456789012", region: "us-east-1" },
+  sellerPayTo: "0x000000000000000000000000000000000000dEaD",
+});
+const t = Template.fromStack(stack);
+
+describe("infra", () => {
+  it("chave KMS secp256k1 de assinatura com Deny de Sign fora da PaymentRole", () => {
+    t.hasResourceProperties("AWS::KMS::Key", {
+      KeySpec: "ECC_SECG_P256K1",
+      KeyUsage: "SIGN_VERIFY",
+      KeyPolicy: { Statement: Match.arrayWith([Match.objectLike({ Sid: "DenySignExceptPaymentRole", Effect: "Deny", Action: "kms:Sign" })]) },
+    });
+  });
+
+  it("Cognito sem cadastro público", () => {
+    t.hasResourceProperties("AWS::Cognito::UserPool", { AdminCreateUserConfig: { AllowAdminCreateUserOnly: true } });
+  });
+
+  it("rotas do buyer com autorizador JWT; seller sem autorizador", () => {
+    const rotas = t.findResources("AWS::ApiGatewayV2::Route");
+    const buyer = Object.values(rotas).filter((r: any) => /tasks|config/.test(r.Properties.RouteKey));
+    expect(buyer.length).toBe(3);
+    for (const r of buyer) expect((r as any).Properties.AuthorizationType).toBe("JWT");
+    const seller = Object.values(rotas).filter((r: any) => r.Properties.RouteKey === "$default");
+    expect(seller.length).toBe(1);
+    expect((seller[0] as any).Properties.AuthorizationType ?? "NONE").toBe("NONE");
+  });
+
+  it("só o worker tem kms:Sign", () => {
+    const pols = t.findResources("AWS::IAM::Policy");
+    const comSign = Object.entries(pols).filter(([, p]: any) => JSON.stringify(p.Properties.PolicyDocument).includes("kms:Sign"));
+    expect(comSign).toHaveLength(1);
+    expect(JSON.stringify(comSign[0][1])).toMatch(/PaymentRole/);
+  });
+});

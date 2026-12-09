@@ -1,0 +1,26 @@
+{
+  "name": "@app/buyer",
+  "version": "1.0.0",
+  "scripts": {
+    "cli": "tsx src/cli.ts",
+    "wallet": "tsx src/wallet.ts",
+    "typecheck": "tsc -p .",
+    "kpi": "tsx scripts/kpi.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1187.0",
+    "@aws-sdk/client-dynamodb": "^3.1187.0",
+    "@aws-sdk/client-kms": "^3.1187.0",
+    "@aws-sdk/client-lambda": "^3.1187.0",
+    "@aws-sdk/lib-dynamodb": "^3.1187.0",
+    "@x402/core": "^2.33.0",
+    "@x402/evm": "^2.33.0",
+    "@x402/fetch": "^2.33.0",
+    "viem": "^2.58.10"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.164"
+  },
+  "type": "module",
+  "private": true
+}

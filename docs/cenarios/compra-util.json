@@ -1,0 +1,9 @@
+{
+  "origem": "SP",
+  "destino": "RJ",
+  "pesoKg": 5,
+  "volumeM3": 0.01,
+  "coleta": "2026-12-09T14:00:00-03:00",
+  "prazo": "2026-12-11T12:00:00-03:00",
+  "toleranciaReais": 10
+}
