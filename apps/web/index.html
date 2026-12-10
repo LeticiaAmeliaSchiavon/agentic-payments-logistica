@@ -167,9 +167,9 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 function render(t) {
   const evts = (t.eventos || [])
     .map((e) => {
-      const cls = e.tipo === "PAGAMENTO_BLOQUEADO" ? "bad" : e.tipo === "PAGAMENTO_CONFIRMADO" ? "ok" : "";
+      const cls = e.tipo === "PAGAMENTO_BLOQUEADO" || e.tipo === "PAGAMENTO_INCERTO" ? "bad" : e.tipo === "PAGAMENTO_CONFIRMADO" ? "ok" : "";
       const tx = e.tx ? ` · <a target="_blank" rel="noopener" href="https://sepolia.basescan.org/tx/${esc(e.tx)}">tx</a>` : "";
-      return `<div class="evt ${cls}"><b>${esc(e.tipo)}</b> ${esc(e.rota || e.msg || "")} ${e.valorUSDC ? esc(e.valorUSDC) + " USDC" : ""} ${e.motivo ? "· " + esc(e.motivo) : ""}${tx}</div>`;
+      return `<div class="evt ${cls}"><b>${esc(e.tipo)}</b> ${esc(e.rota || e.msg || "")} ${e.valorUSDC ? esc(e.valorUSDC) + " USDC" : ""} ${e.motivo ? "· " + esc(e.motivo) : ""}${e.detalhe ? " (" + esc(e.detalhe) + ")" : ""}${tx}</div>`;
     })
     .join("");
   $("saida").innerHTML = `

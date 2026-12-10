@@ -73,6 +73,17 @@ export function createSellerApp(opts: SellerOptions) {
   // pelo middleware: na Lambda, uma promessa pendente "congela" entre invocações e estoura o
   // timeout na requisição seguinte. Na Lambda, aguardamos `pronto()` durante o INIT.
   const resourceServer = new x402ResourceServer(facilitator).register(network, new ExactEvmScheme());
+
+  // Logs estruturados (CloudWatch) de cada verificação e liquidação. Sem assinaturas nem payloads.
+  const log = (o: Record<string, unknown>) => console.log(JSON.stringify(o));
+  resourceServer.onAfterVerify(async (c) =>
+    log({ evento: "X402_VERIFY", valido: c.result.isValid, motivo: c.result.invalidReason, detalhe: c.result.invalidMessage, pagador: c.result.payer, valor: c.requirements.amount }),
+  );
+  resourceServer.onVerifyFailure(async (c) => log({ evento: "X402_VERIFY_ERRO", erro: c.error.message, valor: c.requirements.amount }));
+  resourceServer.onAfterSettle(async (c) =>
+    log({ evento: "X402_SETTLE", sucesso: c.result.success, motivo: c.result.errorReason, detalhe: c.result.errorMessage, tx: c.result.transaction, valor: c.requirements.amount }),
+  );
+  resourceServer.onSettleFailure(async (c) => log({ evento: "X402_SETTLE_ERRO", erro: c.error.message, valor: c.requirements.amount }));
   let sincronizacao: Promise<void> | null = null;
   const pronto = () => {
     sincronizacao ??= resourceServer.initialize().catch((e) => {
