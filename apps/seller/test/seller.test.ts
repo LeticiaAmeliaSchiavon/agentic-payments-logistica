@@ -32,3 +32,30 @@ describe("seller", () => {
     expect(pr.accepts[0].payTo.toLowerCase()).toBe(PAY_TO);
   });
 });
+
+describe("sincronização com o facilitador", () => {
+  it("falha transitória vira 503 e a próxima requisição se recupera (sem esperar 90 s)", async () => {
+    const real = createFakeFacilitator();
+    let chamadas = 0;
+    const instavel = {
+      ...real,
+      getSupported: async () => {
+        chamadas++;
+        if (chamadas === 1) throw new Error("timeout simulado");
+        return real.getSupported();
+      },
+    };
+    const a = createSellerApp({ payTo: PAY_TO, facilitator: instavel });
+    const r1 = await request(a).get("/historico/pontualidade?origem=SP&destino=RJ");
+    expect(r1.status).toBe(503);
+    const r2 = await request(a).get("/historico/pontualidade?origem=SP&destino=RJ");
+    expect(r2.status).toBe(402);
+    expect(chamadas).toBe(2);
+  });
+
+  it("rotas gratuitas não dependem do facilitador", async () => {
+    const quebrado = { ...createFakeFacilitator(), getSupported: async () => { throw new Error("fora do ar"); } };
+    const a = createSellerApp({ payTo: PAY_TO, facilitator: quebrado });
+    expect((await request(a).get("/catalogo")).status).toBe(200);
+  });
+});
