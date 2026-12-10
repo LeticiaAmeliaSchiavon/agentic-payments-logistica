@@ -6,6 +6,7 @@ import { criarFetchPagante } from "./payment-guard.js";
 import { criarFerramentas, type ParametrosEnvio } from "./seller-tools.js";
 import { decidirPorRegras } from "./agent/rules-agent.js";
 import { executarAgenteLLM } from "./agent/llm-agent.js";
+import { coletarDados, montarOpcoes } from "./agent/opcoes.js";
 import { formatUsdc, parseUsdc } from "./money.js";
 
 export class ErroValidacao extends Error {}
@@ -52,22 +53,25 @@ export async function executarTarefa(deps: {
 
   try {
     const fp = criarFetchPagante({ config, ledger, taskId, signer });
-    const ferramentas = criarFerramentas(config.sellerBaseUrl, fp);
-    let resultado: unknown;
+    const { ferramentas, dados } = coletarDados(criarFerramentas(config.sellerBaseUrl, fp));
+    const prazo = (tarefa.parametros as { prazo?: string } | undefined)?.prazo;
+    let resultado: Record<string, unknown>;
     if (config.agentMode === "llm") {
       if (!deps.bedrock) throw new Error("Bedrock não configurado");
-      resultado = await executarAgenteLLM({
+      const r = await executarAgenteLLM({
         bedrock: deps.bedrock,
         modelId: config.bedrockModelId,
         pedido: tarefa.parametros ? `${tarefa.pedido}\nParâmetros: ${JSON.stringify(tarefa.parametros)}` : tarefa.pedido,
         agora: new Date(),
         ferramentas,
       });
+      resultado = { modo: "llm", ...r, opcoes: montarOpcoes(dados, prazo ?? r.decisao?.prazo, r.decisao?.transportadora) };
     } else {
-      resultado = await decidirPorRegras(validarParametros(tarefa.parametros), ferramentas);
+      const d = await decidirPorRegras(validarParametros(tarefa.parametros), ferramentas);
+      resultado = { modo: "rules", ...d, opcoes: montarOpcoes(dados, prazo, d.transportadora) };
     }
     const final = (await ledger.obter(taskId))!;
-    const saida = { ...((resultado as object) ?? {}), totalGastoUSDC: formatUsdc(final.gasto), tetoUSDC: formatUsdc(final.teto) };
+    const saida = { ...resultado, totalGastoUSDC: formatUsdc(final.gasto), tetoUSDC: formatUsdc(final.teto) };
     await ledger.atualizarStatus(taskId, "CONCLUIDA", saida);
     return saida;
   } catch (e) {

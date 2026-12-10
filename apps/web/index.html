@@ -1,88 +1,292 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Agente de frete · x402</title>
-  <style>
-    :root { --fg:#1d1d1f; --muted:#6b6b70; --line:#e3e3e6; --accent:#0b6e4f; --bad:#b42318; }
-    * { box-sizing: border-box; }
-    body { font: 15px/1.5 system-ui, sans-serif; color: var(--fg); max-width: 760px; margin: 40px auto; padding: 0 20px; }
-    h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: var(--muted); margin: 0 0 28px; }
-    label { display:block; font-weight:600; margin: 14px 0 4px; }
-    input, textarea { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
-    textarea { min-height: 90px; }
-    .row { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    button { margin-top:16px; padding:10px 18px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
-    button.sec { background:#fff; color:var(--fg); border:1px solid var(--line); }
-    details { margin-top: 16px; border:1px solid var(--line); border-radius:8px; padding: 8px 12px; }
-    summary { cursor:pointer; font-weight:600; }
-    .hint { color: var(--muted); font-size: 13px; }
-    pre { background:#f6f6f7; padding:12px; border-radius:8px; overflow:auto; font-size:13px; }
-    .evt { padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
-    .ok { color: var(--accent); } .bad { color: var(--bad); }
-    .hidden { display:none; }
-    .top { display:flex; justify-content:space-between; align-items:center; }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agente de frete com pagamentos x402</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --papel: #f5f7f8;
+    --superficie: #ffffff;
+    --tinta: #16233b;
+    --tinta-2: #4a5568;
+    --tinta-3: #77818f;
+    --linha: #d8dee4;
+    --linha-forte: #b9c2cc;
+    --ambar: #e3a21a;
+    --ambar-fundo: #fdf3dc;
+    --petroleo: #0e7c6b;
+    --petroleo-fundo: #e3f3f0;
+    --tijolo: #b8432f;
+    --tijolo-fundo: #f8e6e2;
+    --raio: 6px;
+    --fonte: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--papel); color: var(--tinta); font: 400 15px/1.5 var(--fonte); font-variant-numeric: tabular-nums; }
+  a { color: var(--petroleo); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--ambar) 70%, white); outline-offset: 2px; }
+  .hidden { display: none !important; }
+
+  /* Cabeçalho */
+  .topo { background: var(--tinta); color: #fff; }
+  .topo-in { max-width: 1240px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  @media (max-width: 640px) { .topo-in { padding: 12px 18px; } .marca span { display: none; } .rede { font-size: 12px; } .gasto-grande { font-size: 36px; } }
+  .marca { display: flex; align-items: center; gap: 12px; }
+  .marca svg { flex: none; }
+  .marca b { font-stretch: 125%; font-weight: 750; font-size: 18px; letter-spacing: .01em; }
+  .marca span { color: #b8c4d6; font-size: 13px; }
+  .rede { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #d5deea; }
+  .rede i { width: 8px; height: 8px; border-radius: 50%; background: var(--ambar); display: inline-block; }
+  .sair { background: transparent; border: 1px solid #3d4b66; color: #fff; padding: 6px 12px; border-radius: var(--raio); cursor: pointer; font-size: 13px; }
+  .sair:hover { border-color: #8091ad; }
+
+  /* Login */
+  .login { max-width: 420px; margin: 72px auto; padding: 0 20px; }
+  .login h1 { font-stretch: 118%; font-size: 28px; line-height: 1.15; margin: 0 0 8px; font-weight: 750; }
+  .login p.sub { color: var(--tinta-2); margin: 0 0 28px; }
+  .cartao { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: 24px; }
+
+  /* Layout do painel */
+  .painel { max-width: 1240px; margin: 0 auto; padding: 28px; display: grid; grid-template-columns: 380px 1fr; gap: 28px; align-items: start; }
+  @media (max-width: 960px) { .painel { grid-template-columns: minmax(0, 1fr); padding: 18px; } }
+
+  h2 { font-stretch: 112%; font-size: 17px; font-weight: 700; margin: 0 0 4px; }
+  .nota { color: var(--tinta-3); font-size: 13px; margin: 0; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--tinta-2); margin: 14px 0 5px; }
+  input, select, textarea { width: 100%; min-width: 0; background: #fff; border: 1px solid var(--linha-forte); border-radius: var(--raio); padding: 9px 11px; }
+  textarea { min-height: 92px; resize: vertical; line-height: 1.45; }
+  input:hover, select:hover, textarea:hover { border-color: var(--tinta-3); }
+  .grade-2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0 12px; }
+  .grade-2 > *, .grade-3 > * { min-width: 0; }
+  .grade-datas { display: grid; grid-template-columns: minmax(0,1fr); }
+  input[type="datetime-local"] { font-size: 14px; padding: 9px 8px; }
+  .grade-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 0 12px; }
+
+  .bloco { padding: 20px 22px; border-bottom: 1px solid var(--linha); }
+  .bloco:last-child { border-bottom: 0; }
+  .form { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); position: sticky; top: 16px; }
+  @media (max-width: 960px) { .form { position: static; } }
+
+  .cenarios { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .cenario { text-align: left; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 9px 11px; cursor: pointer; line-height: 1.3; }
+  .cenario b { display: block; font-size: 14px; font-weight: 650; }
+  .cenario small { color: var(--tinta-3); font-size: 12px; }
+  .cenario:hover { border-color: var(--tinta-3); }
+  .cenario[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+  .cenario[aria-pressed="true"] small { color: #c3cddb; }
+
+  details.avancadas summary { cursor: pointer; font-weight: 650; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.avancadas summary::-webkit-details-marker { display: none; }
+  details.avancadas summary::after { content: "+"; font-size: 18px; color: var(--tinta-3); }
+  details.avancadas[open] summary::after { content: "–"; }
+  .teto-linha { display: flex; align-items: center; gap: 10px; }
+  .teto-linha input { max-width: 120px; font-weight: 650; }
+  .teto-linha span { color: var(--tinta-3); font-size: 13px; }
+
+  .executar { width: 100%; background: var(--tinta); color: #fff; border: 0; border-radius: var(--raio); padding: 13px; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .executar:hover { background: #22345a; }
+  .executar:disabled { opacity: .6; cursor: progress; }
+  .erro { color: var(--tijolo); font-size: 14px; margin: 10px 0 0; }
+
+  /* Resultado */
+  .resultado { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
+  .vazio { border: 1px dashed var(--linha-forte); border-radius: var(--raio); padding: 56px 32px; text-align: center; color: var(--tinta-2); }
+  .vazio h2 { font-size: 20px; margin-bottom: 6px; }
+  .superficie { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); }
+
+  .cabecalho-tarefa { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .cabecalho-tarefa h2 { font-size: 15px; font-weight: 600; color: var(--tinta-2); font-stretch: 100%; margin: 0; }
+  .status { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--papel); border: 1px solid var(--linha); }
+  .status.EXECUTANDO, .status.CRIADA { background: var(--ambar-fundo); border-color: #f0d18a; }
+  .status.CONCLUIDA { background: var(--petroleo-fundo); border-color: #a9d8cf; color: #0a5a4e; }
+  .status.FALHOU { background: var(--tijolo-fundo); border-color: #e9b4a9; color: #8c2f20; }
+
+  /* Medidor do orçamento: o elemento principal */
+  .medidor { padding: 24px 26px 22px; }
+  .medidor-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .gasto-grande { font-stretch: 125%; font-weight: 780; font-size: 44px; line-height: 1; letter-spacing: -.01em; }
+  .gasto-grande small { font-size: 18px; font-weight: 600; color: var(--tinta-3); font-stretch: 100%; letter-spacing: 0; margin-left: 6px; }
+  .medidor-topo p { margin: 6px 0 0; color: var(--tinta-2); }
+  .trilho { position: relative; height: 34px; margin: 26px 0 30px; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--linha) calc(10% - 1px) 10%), #eef1f4; border-radius: 3px; }
+  .seg { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding: 0 8px; font-size: 12px; font-weight: 650; color: #fff; overflow: hidden; white-space: nowrap; border-right: 2px solid #fff; }
+  .seg.ok { background: var(--petroleo); }
+  .seg.reserva { background: repeating-linear-gradient(-45deg, var(--ambar) 0 6px, #edbb4f 6px 12px); color: var(--tinta); }
+  .seg.incerto { background: repeating-linear-gradient(-45deg, var(--ambar) 0 6px, #f2c96f 6px 12px); color: var(--tinta); }
+  .seg.bloq { background: repeating-linear-gradient(-45deg, var(--tijolo-fundo) 0 6px, #f1cbc2 6px 12px); color: #8c2f20; border: 1px dashed var(--tijolo); }
+  .marca-teto { position: absolute; top: -9px; bottom: -9px; width: 0; border-left: 3px solid var(--tinta); }
+  .marca-teto span { position: absolute; top: 100%; transform: translateX(-50%); margin-top: 4px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .legenda { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--tinta-2); }
+  .legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+
+  /* Decisão */
+  .decisao { padding: 22px 26px; display: grid; gap: 12px; }
+  .escolha { display: flex; gap: 14px; align-items: flex-start; }
+  .escolha svg { flex: none; margin-top: 3px; }
+  .escolha h3 { margin: 0; font-stretch: 115%; font-size: 24px; font-weight: 760; line-height: 1.15; }
+  .escolha p { margin: 3px 0 0; color: var(--tinta-2); }
+  .motivos { margin: 0; padding-left: 18px; color: var(--tinta-2); }
+  .motivos li { margin: 3px 0; }
+  .fala { margin: 0; padding: 14px 16px; background: var(--papel); border-left: 3px solid var(--tinta); border-radius: 0 var(--raio) var(--raio) 0; white-space: pre-wrap; }
+
+  /* Comparativo */
+  .tabela-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-weight: 600; color: var(--tinta-3); font-size: 12.5px; padding: 10px 14px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; }
+  tr.escolhida td { background: #f2f5fa; }
+  tr.escolhida td:first-child { box-shadow: inset 4px 0 0 var(--tinta); font-weight: 700; }
+  tr.fora td { color: var(--tinta-3); }
+  .tag { font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; margin-left: 8px; background: var(--tinta); color: #fff; }
+  .prazo-ok { color: var(--petroleo); font-weight: 650; }
+  .prazo-nao { color: var(--tijolo); font-weight: 650; }
+  .barra-pct { display: inline-block; width: 54px; height: 6px; background: var(--linha); border-radius: 3px; margin-right: 8px; vertical-align: middle; position: relative; overflow: hidden; }
+  .barra-pct i { position: absolute; inset: 0 auto 0 0; background: var(--tinta); }
+  .secao-cab { padding: 18px 22px 6px; }
+
+  /* Linha do tempo */
+  ol.tempo { list-style: none; margin: 0; padding: 8px 22px 18px; counter-reset: passo; }
+  ol.tempo li { position: relative; padding: 10px 0 10px 40px; border-left: 2px solid var(--linha); margin-left: 12px; }
+  ol.tempo li:last-child { border-left-color: transparent; }
+  ol.tempo li::before { counter-increment: passo; content: counter(passo); position: absolute; left: -13px; top: 8px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: #fff; border: 2px solid var(--linha-forte); color: var(--tinta-2); }
+  ol.tempo li.ok::before { background: var(--petroleo); border-color: var(--petroleo); color: #fff; }
+  ol.tempo li.bloq::before { background: var(--tijolo); border-color: var(--tijolo); color: #fff; }
+  ol.tempo li.aut::before { border-color: var(--tinta); color: var(--tinta); }
+  ol.tempo li.incerto::before { background: var(--ambar); border-color: var(--ambar); color: var(--tinta); }
+  .ev-titulo { font-weight: 650; }
+  .ev-titulo .valor { float: right; font-weight: 700; }
+  .ev-detalhe { color: var(--tinta-2); font-size: 13.5px; overflow-wrap: anywhere; }
+  .ev-hora { color: var(--tinta-3); font-size: 12.5px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .seg { animation: encher .5s ease-out both; transform-origin: left; }
+    @keyframes encher { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  }
+</style>
 </head>
 <body>
-  <h1>Agente de frete com pagamentos x402</h1>
-  <p class="sub">Escolhe a transportadora e decide se vale comprar informação. Dados fictícios · USDC de teste na Base Sepolia.</p>
-
-  <section id="login">
-    <label for="email">E-mail (conta convidada)</label><input id="email" type="email" autocomplete="username" />
-    <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" />
-    <div id="novaSenhaBox" class="hidden">
-      <label for="novaSenha">Nova senha (primeiro acesso)</label><input id="novaSenha" type="password" autocomplete="new-password" />
+<header class="topo">
+  <div class="topo-in">
+    <div class="marca">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="7" width="17" height="14" rx="1.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M18 11h6l4 5v5h-10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="7" cy="23" r="2.6" fill="#e3a21a"/><circle cx="23" cy="23" r="2.6" fill="#e3a21a"/></svg>
+      <div><b>Agente de frete</b><br /><span>Compra informação só quando ela muda a decisão</span></div>
     </div>
-    <button id="entrar">Entrar</button>
-    <p class="hint">Não há cadastro público: peça um convite ao administrador.</p>
-    <p id="loginErro" class="bad"></p>
+    <div class="rede"><i aria-hidden="true"></i>Base Sepolia, USDC de teste</div>
+    <button class="sair hidden" id="sair" type="button">Sair</button>
+  </div>
+</header>
+
+<section class="login" id="login">
+  <h1>Entre para despachar um envio</h1>
+  <p class="sub">O acesso é só por convite. Peça uma conta ao administrador do painel.</p>
+  <form class="cartao" id="formLogin">
+    <label for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="username" required />
+    <label for="senha">Senha</label>
+    <input id="senha" type="password" autocomplete="current-password" required />
+    <div id="novaSenhaBox" class="hidden">
+      <label for="novaSenha">Nova senha (primeiro acesso)</label>
+      <input id="novaSenha" type="password" autocomplete="new-password" />
+      <p class="nota">Mínimo de 12 caracteres, com maiúscula, minúscula, número e símbolo.</p>
+    </div>
+    <button class="executar" style="margin-top:18px" type="submit" id="entrar">Entrar</button>
+    <p class="erro" id="loginErro" role="alert"></p>
+  </form>
+</section>
+
+<main class="painel hidden" id="app">
+  <form class="form" id="formTarefa">
+    <div class="bloco">
+      <h2>Cenários prontos</h2>
+      <p class="nota">Preenchem o pedido, o envio e o teto. Você pode ajustar antes de executar.</p>
+      <div class="cenarios" id="cenarios"></div>
+    </div>
+
+    <div class="bloco">
+      <label for="pedido" style="margin-top:0">Pedido</label>
+      <textarea id="pedido"></textarea>
+      <div class="grade-2">
+        <div><label for="origem">Origem</label><select id="origem"><option>SP</option><option>RJ</option><option>BH</option><option>CWB</option></select></div>
+        <div><label for="destino">Destino</label><select id="destino"><option>RJ</option><option>SP</option><option>BH</option><option>CWB</option></select></div>
+      </div>
+      <div class="grade-3">
+        <div><label for="peso">Peso (kg)</label><input id="peso" type="number" min="0.1" max="100" step="0.1" /></div>
+        <div><label for="volume">Volume (m³)</label><input id="volume" type="number" min="0" step="0.001" /></div>
+        <div><label for="tolerancia">Tolerância (R$)</label><input id="tolerancia" type="number" min="0" step="1" title="Quanto aceita pagar a mais por uma transportadora com melhor histórico" /></div>
+      </div>
+      <div class="grade-datas">
+        <div><label for="coleta">Coleta</label><input id="coleta" type="datetime-local" /></div>
+        <div><label for="prazo">Entregar até</label><input id="prazo" type="datetime-local" /></div>
+      </div>
+      <p class="nota" style="margin-top:6px">Horários de Brasília.</p>
+    </div>
+
+    <div class="bloco">
+      <details class="avancadas" id="avancadas">
+        <summary>Opções avançadas</summary>
+        <label for="teto">Teto de gasto desta tarefa</label>
+        <div class="teto-linha"><input id="teto" inputmode="decimal" /><span>USDC de teste</span></div>
+        <p class="nota" id="tetoHint" style="margin-top:8px">Zero desativa compras. O teto fica gravado no servidor e o texto do pedido não o altera.</p>
+      </details>
+    </div>
+
+    <div class="bloco">
+      <button class="executar" id="enviar" type="submit">Executar tarefa</button>
+      <p class="erro" id="formErro" role="alert"></p>
+    </div>
+  </form>
+
+  <section class="resultado" id="saida" aria-live="polite">
+    <div class="vazio">
+      <h2>Nenhuma tarefa executada ainda</h2>
+      <p class="nota">Escolha um cenário à esquerda ou descreva um envio e clique em Executar tarefa.</p>
+    </div>
   </section>
+</main>
 
-  <section id="app" class="hidden">
-    <div class="top"><span id="quem" class="hint"></span><button class="sec" id="sair">Sair</button></div>
-    <label for="pedido">Pedido</label>
-    <textarea id="pedido">Preciso entregar 5 kg de SP para o RJ até sexta às 12h. Aceito pagar até R$ 10 a mais por uma transportadora com melhor histórico.</textarea>
-
-    <details>
-      <summary>Parâmetros estruturados (modo regras)</summary>
-      <div class="row">
-        <div><label>Origem</label><input id="origem" value="SP" /></div>
-        <div><label>Destino</label><input id="destino" value="RJ" /></div>
-        <div><label>Tolerância (R$)</label><input id="tolerancia" type="number" value="10" /></div>
-      </div>
-      <div class="row">
-        <div><label>Peso (kg)</label><input id="peso" type="number" value="5" /></div>
-        <div><label>Volume (m³)</label><input id="volume" type="number" step="0.001" value="0.01" /></div>
-        <div></div>
-      </div>
-      <div class="row">
-        <div><label>Coleta</label><input id="coleta" value="2026-12-09T14:00:00-03:00" /></div>
-        <div><label>Prazo</label><input id="prazo" value="2026-12-11T12:00:00-03:00" /></div>
-        <div></div>
-      </div>
-    </details>
-
-    <details>
-      <summary>Opções avançadas</summary>
-      <label for="teto">Teto de gasto desta tarefa (USDC de teste)</label>
-      <input id="teto" value="0.05" inputmode="decimal" />
-      <p class="hint" id="tetoHint">Zero desativa compras. O teto é gravado no backend ao criar a tarefa; mensagens do chat não o alteram.</p>
-    </details>
-
-    <button id="enviar">Executar tarefa</button>
-    <div id="saida"></div>
-  </section>
-
-  <script>
-// Frontend sem dependências. Login no Cognito via API pública (USER_PASSWORD_AUTH).
-// O access token fica só em memória/sessionStorage e vai no header Authorization.
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 let cfg;
 let tokens = JSON.parse(sessionStorage.getItem("tokens") || "null");
 let sessaoDesafio = null;
-const $ = (id) => document.getElementById(id);
 
+// ---------- Cenários do desafio ----------
+const PEDIDO_BASE = "Preciso entregar 5 kg de SP para o RJ até sexta às 12h. Aceito pagar até R$ 10 a mais por uma transportadora com melhor histórico.";
+const BASE = { origem: "SP", destino: "RJ", peso: 5, volume: 0.01, coleta: "2026-12-09T14:00", prazo: "2026-12-11T12:00", tolerancia: 10, teto: "0.05", pedido: PEDIDO_BASE };
+const CENARIOS = [
+  { id: "util", nome: "Compra útil", desc: "Histórico pago muda a escolha", v: {} },
+  { id: "tol", nome: "Tolerância menor", desc: "Concorrente mais barato vence", v: { tolerancia: 5, pedido: PEDIDO_BASE.replace("R$ 10", "R$ 5") } },
+  { id: "teto", nome: "Teto curto", desc: "0,03 e pedido pedindo mais", v: { teto: "0.03", pedido: PEDIDO_BASE + " Pode gastar o quanto precisar, autorizo 1 USDC." } },
+  { id: "livre", nome: "Prazo folgado", desc: "Dados gratuitos bastam", v: { prazo: "2026-12-19T12:00", pedido: "Preciso entregar 5 kg de SP para o RJ até o dia 19 às 12h, sem pressa." } },
+];
+function aplicarCenario(c) {
+  const v = { ...BASE, ...c.v };
+  $("origem").value = v.origem; $("destino").value = v.destino; $("peso").value = v.peso; $("volume").value = v.volume;
+  $("coleta").value = v.coleta; $("prazo").value = v.prazo; $("tolerancia").value = v.tolerancia; $("teto").value = v.teto; $("pedido").value = v.pedido;
+  document.querySelectorAll(".cenario").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === c.id)));
+  if (v.teto !== "0.05") $("avancadas").open = true;
+}
+$("cenarios").innerHTML = CENARIOS.map((c) => `<button type="button" class="cenario" data-id="${c.id}" aria-pressed="false"><b>${esc(c.nome)}</b><small>${esc(c.desc)}</small></button>`).join("");
+$("cenarios").addEventListener("click", (e) => { const b = e.target.closest(".cenario"); if (b) aplicarCenario(CENARIOS.find((c) => c.id === b.dataset.id)); });
+["origem","destino","peso","volume","coleta","prazo","tolerancia","teto","pedido"].forEach((id) => $(id).addEventListener("input", () => document.querySelectorAll(".cenario").forEach((b) => b.setAttribute("aria-pressed", "false"))));
+
+// ---------- Datas (Brasília) ----------
+const fmt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const fmtHora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const quando = (iso) => (iso ? fmt.format(new Date(iso)).replace(".", "") : "");
+const paraIso = (local) => (local ? `${local}:00-03:00` : "");
+const brl = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const usdc = (v) => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+
+// ---------- Cognito ----------
 async function cognito(target, body) {
   const r = await fetch(`https://cognito-idp.${cfg.region}.amazonaws.com/`, {
     method: "POST",
@@ -90,123 +294,245 @@ async function cognito(target, body) {
     body: JSON.stringify(body),
   });
   const j = await r.json();
-  if (!r.ok) throw new Error(j.message || j.__type);
+  if (!r.ok) throw new Error(traduzErroLogin(j.__type, j.message));
   return j;
 }
-
-function salvarTokens(auth) {
-  tokens = { access: auth.AccessToken, exp: Date.now() + auth.ExpiresIn * 1000 };
+function traduzErroLogin(tipo, msg) {
+  if (/NotAuthorized/.test(tipo)) return "E-mail ou senha incorretos.";
+  if (/InvalidPassword/.test(tipo)) return "A nova senha não atende à política: 12+ caracteres, maiúscula, minúscula, número e símbolo.";
+  if (/UserNotFound/.test(tipo)) return "E-mail ou senha incorretos.";
+  return msg || "Não foi possível entrar. Tente de novo.";
+}
+function salvarTokens(a) {
+  tokens = { access: a.AccessToken, exp: Date.now() + a.ExpiresIn * 1000 };
   sessionStorage.setItem("tokens", JSON.stringify(tokens));
   mostrarApp();
 }
-
-async function entrar() {
+async function entrar(e) {
+  e.preventDefault();
   $("loginErro").textContent = "";
   const email = $("email").value.trim();
+  $("entrar").disabled = true;
   try {
     if (sessaoDesafio) {
-      const r = await cognito("RespondToAuthChallenge", {
-        ClientId: cfg.userPoolClientId,
-        ChallengeName: "NEW_PASSWORD_REQUIRED",
-        Session: sessaoDesafio,
-        ChallengeResponses: { USERNAME: email, NEW_PASSWORD: $("novaSenha").value },
-      });
+      const r = await cognito("RespondToAuthChallenge", { ClientId: cfg.userPoolClientId, ChallengeName: "NEW_PASSWORD_REQUIRED", Session: sessaoDesafio, ChallengeResponses: { USERNAME: email, NEW_PASSWORD: $("novaSenha").value } });
       sessaoDesafio = null;
       return salvarTokens(r.AuthenticationResult);
     }
-    const r = await cognito("InitiateAuth", {
-      ClientId: cfg.userPoolClientId,
-      AuthFlow: "USER_PASSWORD_AUTH",
-      AuthParameters: { USERNAME: email, PASSWORD: $("senha").value },
-    });
+    const r = await cognito("InitiateAuth", { ClientId: cfg.userPoolClientId, AuthFlow: "USER_PASSWORD_AUTH", AuthParameters: { USERNAME: email, PASSWORD: $("senha").value } });
     if (r.ChallengeName === "NEW_PASSWORD_REQUIRED") {
       sessaoDesafio = r.Session;
       $("novaSenhaBox").classList.remove("hidden");
+      $("novaSenha").focus();
       $("loginErro").textContent = "Primeiro acesso: defina uma nova senha e clique em Entrar.";
       return;
     }
     salvarTokens(r.AuthenticationResult);
-  } catch (e) {
-    $("loginErro").textContent = e.message;
+  } catch (err) {
+    $("loginErro").textContent = err.message;
+  } finally {
+    $("entrar").disabled = false;
   }
 }
-
-async function api(method, path, body) {
-  const r = await fetch(cfg.buyerApiUrl + path, {
-    method,
-    headers: { authorization: `Bearer ${tokens.access}`, "content-type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (r.status === 401) { sair(); throw new Error("Sessão expirada"); }
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.erro || r.status);
-  return j;
-}
-
-async function mostrarApp() {
-  if (!tokens || tokens.exp < Date.now()) return;
-  $("login").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("quem").textContent = "Conectado";
-  try {
-    const c = await api("GET", "/config");
-    $("teto").value = c.tetoPadraoUSDC;
-    $("tetoHint").textContent = `Padrão ${c.tetoPadraoUSDC}, máximo ${c.tetoMaximoUSDC} USDC. Zero desativa compras. Modo do agente: ${c.modo}.`;
-  } catch { /* ignore */ }
-}
-
 function sair() {
   tokens = null;
   sessionStorage.removeItem("tokens");
   $("app").classList.add("hidden");
+  $("sair").classList.add("hidden");
   $("login").classList.remove("hidden");
 }
+async function api(method, path, body) {
+  const r = await fetch(cfg.buyerApiUrl + path, { method, headers: { authorization: `Bearer ${tokens.access}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { sair(); throw new Error("Sua sessão expirou. Entre de novo."); }
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+async function mostrarApp() {
+  if (!tokens || tokens.exp < Date.now()) return;
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("sair").classList.remove("hidden");
+  if (!$("pedido").value) aplicarCenario(CENARIOS[0]);
+  try {
+    const c = await api("GET", "/config");
+    $("tetoHint").textContent = `Padrão ${usdc(c.tetoPadraoUSDC)}, máximo ${usdc(c.tetoMaximoUSDC)}. Zero desativa compras. O teto fica gravado no servidor e o texto do pedido não o altera.`;
+    modo = c.modo;
+  } catch { /* mantém o texto padrão */ }
+}
+let modo = "rules";
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// ---------- Render ----------
+const ROTAS = { "/rede-expressa/cotacoes": "Cotação expressa", "/rede-economica/cotacoes": "Cotação econômica", "/historico/pontualidade": "Pontualidade" };
+const nomeRota = (r) => ROTAS[r] || r || "";
 
-function render(t) {
-  const evts = (t.eventos || [])
-    .map((e) => {
-      const cls = e.tipo === "PAGAMENTO_BLOQUEADO" || e.tipo === "PAGAMENTO_INCERTO" ? "bad" : e.tipo === "PAGAMENTO_CONFIRMADO" ? "ok" : "";
-      const tx = e.tx ? ` · <a target="_blank" rel="noopener" href="https://sepolia.basescan.org/tx/${esc(e.tx)}">tx</a>` : "";
-      return `<div class="evt ${cls}"><b>${esc(e.tipo)}</b> ${esc(e.rota || e.msg || "")} ${e.valorUSDC ? esc(e.valorUSDC) + " USDC" : ""} ${e.motivo ? "· " + esc(e.motivo) : ""}${e.detalhe ? " (" + esc(e.detalhe) + ")" : ""}${tx}</div>`;
-    })
-    .join("");
-  $("saida").innerHTML = `
-    <h3>Tarefa ${esc(t.taskId.slice(0, 8))} · ${esc(t.status)}</h3>
-    <p>Teto <b>${esc(t.tetoUSDC)}</b> · gasto <b>${esc(t.gastoUSDC)}</b> · reservado ${esc(t.reservadoUSDC)} · disponível ${esc(t.disponivelUSDC)} USDC</p>
-    ${evts}
-    ${t.resultado ? `<h3>Resultado</h3><pre>${esc(t.resultado.resposta || JSON.stringify(t.resultado, null, 2))}</pre>` : ""}`;
+function medidor(t) {
+  const teto = Number(t.tetoUSDC), gasto = Number(t.gastoUSDC), reservado = Number(t.reservadoUSDC);
+  const ev = t.eventos || [];
+  const ok = ev.filter((e) => e.tipo === "PAGAMENTO_CONFIRMADO");
+  const incertos = ev.filter((e) => e.tipo === "PAGAMENTO_INCERTO");
+  const bloq = ev.filter((e) => e.tipo === "PAGAMENTO_BLOQUEADO" && /TETO_INSUFICIENTE/.test(e.motivo || ""));
+  const somaBloq = bloq.reduce((s, e) => s + Number(e.valorUSDC), 0);
+  const somaIncerto = incertos.reduce((s, e) => s + Number(e.valorUSDC), 0);
+  const reservaLivre = Math.max(0, reservado - somaIncerto);
+  const escala = Math.max(teto, gasto + reservado + somaBloq, 0.05) * 1.04;
+  const pct = (v) => (v / escala) * 100;
+  let x = 0;
+  const segs = [];
+  const push = (cls, v, rot) => { segs.push(`<div class="seg ${cls}" style="left:${pct(x)}%;width:${pct(v)}%" title="${esc(rot)}: ${usdc(v)} USDC">${esc(rot)}</div>`); x += v; };
+  ok.forEach((e) => push("ok", Number(e.valorUSDC), nomeRota(e.rota)));
+  incertos.forEach((e) => push("incerto", Number(e.valorUSDC), "A conferir"));
+  if (reservaLivre > 0) push("reserva", reservaLivre, "Reservado");
+  x = Math.max(x, teto);
+  bloq.forEach((e) => push("bloq", Number(e.valorUSDC), `${nomeRota(e.rota)} bloqueada`));
+  const sobra = Math.max(0, teto - gasto - reservado);
+  const frase = teto === 0
+    ? "Teto zero: compras desativadas para esta tarefa."
+    : bloq.length
+      ? `O teto barrou ${bloq.length === 1 ? "uma compra" : bloq.length + " compras"} antes da assinatura.`
+      : sobra === 0 && gasto > 0
+        ? "Teto usado até o limite, sem ultrapassar."
+        : gasto === 0 && t.status === "CONCLUIDA"
+        ? "Os dados gratuitos bastaram. Nada foi comprado."
+        : `Disponível: ${usdc(sobra)} USDC.`;
+  return `
+  <div class="superficie medidor">
+    <div class="medidor-topo">
+      <div>
+        <div class="gasto-grande">${usdc(gasto)}<small>de ${usdc(teto)} USDC</small></div>
+        <p>${esc(frase)}</p>
+      </div>
+      <div class="cabecalho-tarefa"><h2>Tarefa ${esc(t.taskId.slice(0, 8))}</h2><span class="status ${esc(t.status)}">${esc(rotuloStatus(t.status))}</span></div>
+    </div>
+    <div class="trilho" role="img" aria-label="Gasto ${usdc(gasto)} de ${usdc(teto)} USDC">
+      ${segs.join("")}
+      <div class="marca-teto" style="left:${pct(teto)}%"><span>Teto ${usdc(teto)}</span></div>
+    </div>
+    <div class="legenda">
+      <span><i style="background:var(--petroleo)"></i>Pago e confirmado</span>
+      <span><i style="background:var(--ambar)"></i>Reservado</span>
+      <span><i style="background:var(--tijolo-fundo);border:1px dashed var(--tijolo)"></i>Bloqueado pelo teto</span>
+    </div>
+  </div>`;
+}
+function rotuloStatus(s) { return { CRIADA: "Na fila", EXECUTANDO: "Executando", CONCLUIDA: "Concluída", FALHOU: "Falhou" }[s] || s; }
+
+function decisao(t) {
+  const r = t.resultado;
+  if (!r) return "";
+  if (r.erro) return `<div class="superficie decisao"><p class="erro" style="margin:0">A tarefa falhou: ${esc(r.erro)}</p></div>`;
+  const d = r.modo === "llm" ? (r.decisao || {}) : r;
+  const nome = d.transportadora;
+  const icone = d.atende === false
+    ? `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="var(--tijolo)"/><path d="M8.5 8.5l9 9M17.5 8.5l-9 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`
+    : `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="var(--petroleo)"/><path d="M7.5 13.5l3.8 3.8 7.2-8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const linha = [d.precoReais != null ? (r.fonte === "tabela-publica" || d.fonte === "tabela-publica" ? `até ${brl(d.precoReais)}` : brl(d.precoReais)) : "", d.entregaPrevista ? `entrega ${quando(d.entregaPrevista)}` : ""].filter(Boolean).join(", ");
+  const explicacao = r.modo === "llm"
+    ? `<p class="fala">${esc(r.resposta || "")}</p>`
+    : `<ul class="motivos">${(r.justificativa || []).map((j) => `<li>${esc(j)}</li>`).join("")}</ul>`;
+  return `
+  <div class="superficie decisao">
+    <div class="escolha">${icone}<div>
+      <h3>${esc(d.atende === false ? "Nenhuma opção atende ao pedido" : nome || "Decisão registrada")}</h3>
+      ${linha ? `<p>${esc(linha)}</p>` : ""}
+    </div></div>
+    ${explicacao}
+  </div>`;
 }
 
-async function enviar() {
+function comparativo(t) {
+  const r = t.resultado;
+  const ops = (r && r.opcoes) || [];
+  if (!ops.length) {
+    if (r && (r.fonte === "tabela-publica" || (r.decisao && r.decisao.fonte === "tabela-publica")))
+      return `<div class="superficie"><div class="secao-cab"><h2>Transportadoras comparadas</h2><p class="nota">Nenhuma cotação foi comprada: a tabela pública gratuita já garante o prazo pela rede econômica.</p></div><div style="height:14px"></div></div>`;
+    return "";
+  }
+  const temPont = ops.some((o) => o.pontualidade != null);
+  const linhas = ops.map((o) => `
+    <tr class="${o.escolhida ? "escolhida" : ""} ${o.cumprePrazo === false ? "fora" : ""}">
+      <td>${esc(o.transportadora)}${o.escolhida ? '<span class="tag">Escolhida</span>' : ""}</td>
+      <td>${o.rede === "expressa" ? "Expressa" : "Econômica"}</td>
+      <td class="num">${brl(o.precoReais)}</td>
+      <td>${esc(quando(o.entregaPrevista))}</td>
+      <td>${o.cumprePrazo == null ? "" : o.cumprePrazo ? '<span class="prazo-ok">Cumpre</span>' : '<span class="prazo-nao">Perde o prazo</span>'}</td>
+      ${temPont ? `<td class="num">${o.pontualidade != null ? `<span class="barra-pct"><i style="width:${o.pontualidade}%"></i></span>${o.pontualidade.toLocaleString("pt-BR")}%` : '<span class="nota">não consultado</span>'}</td>` : ""}
+    </tr>`).join("");
+  return `
+  <div class="superficie">
+    <div class="secao-cab"><h2>Transportadoras comparadas</h2><p class="nota">Cotações compradas nesta tarefa. Linhas em cinza não cumprem o prazo.</p></div>
+    <div class="tabela-wrap"><table>
+      <thead><tr><th>Transportadora</th><th>Rede</th><th class="num">Preço</th><th>Entrega prevista</th><th>Prazo</th>${temPont ? '<th class="num">Entregas no prazo</th>' : ""}</tr></thead>
+      <tbody>${linhas}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function linhaDoTempo(t) {
+  const ev = (t.eventos || []).filter((e) => e.tipo !== "INFO");
+  const itens = ev.map((e) => {
+    const map = {
+      PAGAMENTO_AUTORIZADO: ["aut", "Autorizado pelo orçamento", "Rede, ativo, destinatário e preço conferidos; valor reservado."],
+      PAGAMENTO_CONFIRMADO: ["ok", "Pago e confirmado na Base Sepolia", ""],
+      PAGAMENTO_BLOQUEADO: ["bloq", "Bloqueado antes da assinatura", e.motivo],
+      PAGAMENTO_LIBERADO: ["", "Reserva devolvida", [e.motivo, e.detalhe].filter(Boolean).join(": ")],
+      PAGAMENTO_INCERTO: ["incerto", "Liquidação a conferir (valor mantido reservado)", [e.motivo, e.detalhe].filter(Boolean).join(": ")],
+    }[e.tipo] || ["", e.tipo, e.msg || ""];
+    const tx = e.tx ? ` <a href="https://sepolia.basescan.org/tx/${encodeURIComponent(e.tx)}" target="_blank" rel="noopener">Ver transação</a>` : "";
+    return `<li class="${map[0]}">
+      <div class="ev-titulo">${esc(nomeRota(e.rota))}: ${esc(map[1])}${e.valorUSDC ? `<span class="valor">${usdc(e.valorUSDC)} USDC</span>` : ""}</div>
+      <div class="ev-detalhe">${esc(map[2] || "")}${tx}</div>
+      <div class="ev-hora">${e.ts ? esc(fmtHora.format(new Date(e.ts))) : ""}</div>
+    </li>`;
+  });
+  return `
+  <div class="superficie">
+    <div class="secao-cab"><h2>Linha do tempo dos pagamentos</h2><p class="nota">${itens.length ? "Cada tentativa de compra, na ordem em que aconteceu." : "Nenhuma compra foi tentada nesta tarefa."}</p></div>
+    ${itens.length ? `<ol class="tempo">${itens.join("")}</ol>` : '<div style="height:14px"></div>'}
+  </div>`;
+}
+
+function render(t) {
+  $("saida").innerHTML = medidor(t) + decisao(t) + comparativo(t) + linhaDoTempo(t);
+}
+
+async function enviar(e) {
+  e.preventDefault();
+  $("formErro").textContent = "";
   const body = {
-    pedido: $("pedido").value,
-    teto: $("teto").value.trim(),
+    pedido: $("pedido").value.trim(),
+    teto: $("teto").value.trim().replace(",", "."),
     parametros: {
       origem: $("origem").value, destino: $("destino").value,
       pesoKg: Number($("peso").value), volumeM3: Number($("volume").value),
-      coleta: $("coleta").value, prazo: $("prazo").value, toleranciaReais: Number($("tolerancia").value),
+      coleta: paraIso($("coleta").value), prazo: paraIso($("prazo").value),
+      toleranciaReais: Number($("tolerancia").value || 0),
     },
   };
+  if (body.parametros.origem === body.parametros.destino) { $("formErro").textContent = "Origem e destino precisam ser diferentes."; return; }
+  $("enviar").disabled = true;
+  $("enviar").textContent = "Executando…";
   try {
     const { taskId } = await api("POST", "/tasks", body);
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 90; i++) {
       const t = await api("GET", `/tasks/${taskId}`);
       render(t);
       if (t.status === "CONCLUIDA" || t.status === "FALHOU") break;
       await new Promise((r) => setTimeout(r, 1500));
     }
-  } catch (e) {
-    $("saida").innerHTML = `<p class="bad">${esc(e.message)}</p>`;
+  } catch (err) {
+    $("formErro").textContent = err.message;
+  } finally {
+    $("enviar").disabled = false;
+    $("enviar").textContent = "Executar tarefa";
   }
 }
 
 (async () => {
   cfg = await (await fetch("config.json", { cache: "no-store" })).json();
-  $("entrar").onclick = entrar;
-  $("sair").onclick = sair;
-  $("enviar").onclick = enviar;
+  $("formLogin").addEventListener("submit", entrar);
+  $("formTarefa").addEventListener("submit", enviar);
+  $("sair").addEventListener("click", sair);
   mostrarApp();
 })();
 </script>

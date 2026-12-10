@@ -10,6 +10,7 @@ import { PRECOS_PADRAO, USDC_BASE_SEPOLIA, type BuyerConfig } from "../src/confi
 import { criarFetchPagante } from "../src/payment-guard.js";
 import { criarFerramentas, type ParametrosEnvio } from "../src/seller-tools.js";
 import { decidirPorRegras } from "../src/agent/rules-agent.js";
+import { coletarDados, montarOpcoes } from "../src/agent/opcoes.js";
 import { formatUsdc, parseUsdc } from "../src/money.js";
 
 const PAY_TO = "0x2222222222222222222222222222222222222222";
@@ -53,9 +54,11 @@ async function executar(p: ParametrosEnvio, teto: string, payTo = PAY_TO) {
   const ledger = new InMemoryLedger();
   const tarefa = await ledger.criarTarefa({ owner: "teste", pedido: "cenário", teto: parseUsdc(teto) });
   const fp = criarFetchPagante({ config, ledger, taskId: tarefa.taskId, signer });
-  const decisao = await decidirPorRegras(p, criarFerramentas(baseUrl, fp));
+  const { ferramentas, dados } = coletarDados(criarFerramentas(baseUrl, fp));
+  const decisao = await decidirPorRegras(p, ferramentas);
+  const opcoes = montarOpcoes(dados, p.prazo, decisao.transportadora);
   const final = (await ledger.obter(tarefa.taskId))!;
-  return { decisao, final, eventos: await ledger.eventos(tarefa.taskId), signCalls: kms.state.signCalls };
+  return { decisao, opcoes, final, eventos: await ledger.eventos(tarefa.taskId), signCalls: kms.state.signCalls };
 }
 
 describe("cenários do desafio (seller real + facilitador falso + KMS falso)", () => {
@@ -66,6 +69,13 @@ describe("cenários do desafio (seller real + facilitador falso + KMS falso)", (
     expect(formatUsdc(r.final.gasto)).toBe("0.05");
     expect(r.final.reservado).toBe(0);
     expect(r.eventos.filter((e) => e.tipo === "PAGAMENTO_CONFIRMADO")).toHaveLength(2);
+    // comparativo: 3 expressas, 2 cumprem o prazo, escolhida marcada e com pontualidade
+    expect(r.opcoes.map((o) => [o.transportadora, o.cumprePrazo, o.escolhida])).toEqual([
+      ["JaJa Express", true, false],
+      ["Flecha Log", true, true],
+      ["Turbo Entregas", false, false],
+    ]);
+    expect(r.opcoes[1].pontualidade).toBe(95.1);
   });
 
   it("Compra útil (condição alterada): tolerância de R$ 5 -> concorrente mais barato vence sem pontualidade", async () => {
