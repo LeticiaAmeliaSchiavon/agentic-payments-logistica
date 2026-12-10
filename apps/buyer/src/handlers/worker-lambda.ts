@@ -10,6 +10,6 @@ export const handler = async (event: { taskId: string }) => {
   if (!event?.taskId) throw new Error("taskId ausente");
   const signer = await getSigner();
   const r = await executarTarefa({ taskId: event.taskId, config, ledger, signer, bedrock });
-  console.log(JSON.stringify({ evento: "TAREFA_CONCLUIDA", taskId: event.taskId, totalGastoUSDC: r.totalGastoUSDC }));
+  console.log(JSON.stringify({ evento: "TAREFA_FIM", taskId: event.taskId, ...("totalGastoUSDC" in r ? { totalGastoUSDC: r.totalGastoUSDC } : { ignorada: true }) }));
   return r;
 };

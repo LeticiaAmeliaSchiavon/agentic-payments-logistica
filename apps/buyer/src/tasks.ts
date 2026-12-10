@@ -60,7 +60,11 @@ export async function executarTarefa(deps: {
   const { taskId, config, ledger, signer } = deps;
   const tarefa = await ledger.obter(taskId);
   if (!tarefa) throw new Error("tarefa não encontrada");
-  await ledger.atualizarStatus(taskId, "EXECUTANDO");
+  // Execução única: se a tarefa já saiu da fila (reentrega ou nova tentativa), não faz nada.
+  if (!(await ledger.iniciar(taskId))) {
+    console.warn(JSON.stringify({ evento: "TAREFA_JA_INICIADA", taskId, status: tarefa.status }));
+    return { ignorada: true, status: tarefa.status };
+  }
   await ledger.registrar(taskId, { tipo: "INFO", msg: `Início. Teto ${formatUsdc(tarefa.teto)} USDC, modo ${config.agentMode}` });
 
   try {

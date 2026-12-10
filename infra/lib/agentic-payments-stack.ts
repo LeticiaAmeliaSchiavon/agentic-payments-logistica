@@ -148,6 +148,9 @@ export class AgenticPaymentsStack extends Stack {
       entry: path.join(raiz, "apps/buyer/src/handlers/worker-lambda.ts"),
       role: paymentRole,
       timeout: Duration.minutes(2),
+      // Sem nova tentativa automática da invocação assíncrona: uma tarefa que falhou
+      // não deve comprar de novo. (A execução também é idempotente via ledger.iniciar.)
+      retryAttempts: 0,
       environment: { ...buyerEnv, KMS_KEY_ID: walletKey.keyId },
     });
     table.grantReadWriteData(workerFn);
