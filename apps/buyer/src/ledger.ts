@@ -55,6 +55,8 @@ export interface Ledger {
   confirmar(taskId: string, valor: number): Promise<void>;
   liberar(taskId: string, valor: number): Promise<void>;
   atualizarStatus(taskId: string, status: StatusTarefa, resultado?: unknown): Promise<void>;
+  /** Transição atômica CRIADA -> EXECUTANDO. Retorna false se a tarefa já foi iniciada (evita reexecução). */
+  iniciar(taskId: string): Promise<boolean>;
   registrar(taskId: string, e: Omit<Evento, "ts">): Promise<void>;
   eventos(taskId: string): Promise<Evento[]>;
 }
@@ -100,6 +102,12 @@ export class InMemoryLedger implements Ledger {
     const t = this.tarefas.get(id)!;
     t.status = status;
     if (resultado !== undefined) t.resultado = resultado;
+  }
+  async iniciar(id: string) {
+    const t = this.tarefas.get(id);
+    if (!t || t.status !== "CRIADA") return false;
+    t.status = "EXECUTANDO";
+    return true;
   }
   async registrar(id: string, e: Omit<Evento, "ts">) {
     const lista = this.evts.get(id) ?? [];
@@ -193,6 +201,25 @@ export class DynamoLedger implements Ledger {
         ExpressionAttributeValues: resultado === undefined ? { ":s": status } : { ":s": status, ":r": resultado },
       }),
     );
+  }
+
+  async iniciar(id: string) {
+    try {
+      await this.doc.send(
+        new UpdateCommand({
+          TableName: this.table,
+          Key: { pk: this.pk(id), sk: "META" },
+          UpdateExpression: "SET #s = :exec",
+          ConditionExpression: "#s = :criada",
+          ExpressionAttributeNames: { "#s": "status" },
+          ExpressionAttributeValues: { ":exec": "EXECUTANDO", ":criada": "CRIADA" },
+        }),
+      );
+      return true;
+    } catch (e) {
+      if (e instanceof ConditionalCheckFailedException) return false;
+      throw e;
+    }
   }
 
   async registrar(id: string, e: Omit<Evento, "ts">) {

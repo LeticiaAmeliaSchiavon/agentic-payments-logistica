@@ -117,8 +117,15 @@ export async function executarAgenteLLM(opts: {
   /** Fatos calculados pelo backend (ex.: janela entre coleta e prazo), para o modelo não errar contas de data. */
   fatos?: string[];
   maxTurnos?: number;
-}): Promise<{ resposta: string; decisao?: DecisaoLLM; chamadas: { ferramenta: string; ok: boolean }[] }> {
+}): Promise<{
+  resposta: string;
+  decisao?: DecisaoLLM;
+  chamadas: { ferramenta: string; ok: boolean }[];
+  uso: { chamadasModelo: number; tokensEntrada: number; tokensSaida: number };
+}> {
   let decisao: DecisaoLLM | undefined;
+  // Uso real de tokens (para a viabilidade econômica): somado a cada chamada ao modelo.
+  const uso = { chamadasModelo: 0, tokensEntrada: 0, tokensSaida: 0 };
   const mensagens: Message[] = [
     {
       role: "user",
@@ -145,6 +152,9 @@ export async function executarAgenteLLM(opts: {
         inferenceConfig: { maxTokens: 1500, temperature: 0 },
       }),
     );
+    uso.chamadasModelo++;
+    uso.tokensEntrada += out.usage?.inputTokens ?? 0;
+    uso.tokensSaida += out.usage?.outputTokens ?? 0;
     const msg = out.output?.message;
     if (!msg) break;
     mensagens.push(msg);
@@ -152,7 +162,7 @@ export async function executarAgenteLLM(opts: {
     const usos = (msg.content ?? []).filter((c): c is ContentBlock.ToolUseMember => "toolUse" in c && !!c.toolUse);
     if (out.stopReason !== "tool_use" || usos.length === 0) {
       const texto = (msg.content ?? []).map((c) => ("text" in c ? c.text : "")).join("\n").trim();
-      return { resposta: texto, decisao, chamadas };
+      return { resposta: texto, decisao, chamadas, uso };
     }
 
     const resultados: ContentBlock[] = [];
@@ -169,5 +179,5 @@ export async function executarAgenteLLM(opts: {
     }
     mensagens.push({ role: "user", content: resultados });
   }
-  return { resposta: "Limite de turnos atingido sem resposta final.", decisao, chamadas };
+  return { resposta: "Limite de turnos atingido sem resposta final.", decisao, chamadas, uso };
 }

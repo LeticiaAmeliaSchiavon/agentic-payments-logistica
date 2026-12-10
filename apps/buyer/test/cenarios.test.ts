@@ -115,3 +115,22 @@ describe("cenários do desafio (seller real + facilitador falso + KMS falso)", (
     expect(String(r.eventos[0].motivo)).toMatch(/destinatário/);
   });
 });
+
+describe("execução única da tarefa", () => {
+  it("uma segunda execução da mesma tarefa (reentrega da Lambda) não compra de novo", async () => {
+    const { executarTarefa } = await import("../src/tasks.js");
+    const config: BuyerConfig = {
+      sellerBaseUrl: baseUrl, network: "eip155:84532", usdcAsset: USDC_BASE_SEPOLIA.toLowerCase(), sellerPayTo: PAY_TO.toLowerCase(),
+      precosEsperados: PRECOS_PADRAO, tetoPadrao: parseUsdc("0.05"), tetoMaximo: parseUsdc("0.10"), bedrockModelId: "n/a", agentMode: "rules",
+    };
+    const kms = createFakeKms();
+    const signer = await createKmsSigner(kms, "fake");
+    const ledger = new InMemoryLedger();
+    const t = await ledger.criarTarefa({ owner: "x", pedido: "p", parametros: PEDIDO, teto: parseUsdc("0.05") });
+    await executarTarefa({ taskId: t.taskId, config, ledger, signer });
+    const segunda = await executarTarefa({ taskId: t.taskId, config, ledger, signer });
+    expect(segunda).toMatchObject({ ignorada: true });
+    expect(kms.state.signCalls).toBe(2); // só as duas compras da primeira execução
+    expect(formatUsdc((await ledger.obter(t.taskId))!.gasto)).toBe("0.05");
+  });
+});

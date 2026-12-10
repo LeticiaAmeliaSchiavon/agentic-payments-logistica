@@ -32,10 +32,10 @@ Todas com `scheme: "exact"`, `x402Version: 2`, `maxTimeoutSeconds: 300`, `extra:
 
 Tarefa `ba3a8f7a` (cenário "Compra útil"):
 
-| Rota | Valor | Evento | Transação |
+| Rota | Valor | Evento | Transação (ver [BaseScan](https://sepolia.basescan.org/address/0x851caecbae861183b90dadaba4e69d8caba224af#tokentxns)) |
 |---|---|---|---|
-| `/rede-expressa/cotacoes` | 0,03 | `PAGAMENTO_CONFIRMADO` | `tx 1: ____` (link no print) |
-| `/historico/pontualidade` | 0,02 | `PAGAMENTO_CONFIRMADO` | `tx 2: ____` (link no print) |
+| `/rede-expressa/cotacoes` | 0,03 | `PAGAMENTO_CONFIRMADO` | `0x6ff326f9…` |
+| `/historico/pontualidade` | 0,02 | `PAGAMENTO_CONFIRMADO` | `0x3b6a24af…` |
 
 Dado entregue ao buyer e usado na decisão: JaJa Express R$ 78,00 (74,2% no prazo) × Flecha Log R$ 84,00 (95,1% no prazo); Turbo Entregas R$ 67,50 perde o prazo. Print: [10-rules-compra-util](prints/10-rules-compra-util.jpg).
 
@@ -92,9 +92,64 @@ O agente LLM escolhe sozinho quais dados comprar. As rodadas abaixo mostram os e
 
 ## 7. CloudTrail: quem assina
 
-> Preencher com a saída dos comandos do guia (`aws cloudtrail lookup-events …` e a tentativa de `kms sign` com a role SSO).
+Os 10 eventos `Sign` mais recentes na chave da carteira (`aws cloudtrail lookup-events … EventName=Sign`):
 
-| Evidência | Resultado |
-|---|---|
-| Eventos `Sign` na chave `alias/x402-buyer-wallet` | ____ (principal esperado: `AgenticPaymentsX402-PaymentRole…`) |
-| `aws kms sign` com a role SSO de administradora | ____ (esperado: `AccessDeniedException … explicit deny in a resource-based policy`) |
+```
+hora                 quem                                                 resultado
+2026-12-10T22:56:21Z AgenticPaymentsX402-PaymentRoleFF1719AE-ejA8E66lWwyA OK
+2026-12-10T22:55:54Z AgenticPaymentsX402-PaymentRoleFF1719AE-ejA8E66lWwyA OK
+2026-12-10T22:55:51Z AgenticPaymentsX402-PaymentRoleFF1719AE-ejA8E66lWwyA OK
+2026-12-10T22:42:16Z AgenticPaymentsX402-PaymentRoleFF1719AE-ejA8E66lWwyA OK
+2026-12-10T22:41:26Z AgenticPaymentsX402-PaymentRoleFF1719AE-ejA8E66lWwyA OK
+2026-12-10T22:41:23Z AgenticPaymentsX402-PaymentRoleFF1719AE-ejA8E66lWwyA OK
+2026-12-10T22:25:59Z AgenticPaymentsX402-PaymentRoleFF1719AE-ejA8E66lWwyA OK
+2026-12-10T22:25:06Z AgenticPaymentsX402-PaymentRoleFF1719AE-ejA8E66lWwyA OK
+2026-12-10T22:25:03Z AgenticPaymentsX402-PaymentRoleFF1719AE-ejA8E66lWwyA OK
+2026-12-10T21:55:31Z AgenticPaymentsX402-PaymentRoleFF1719AE-ejA8E66lWwyA OK
+```
+
+Tentativa de assinar com a role SSO de **administradora** da conta (`aws kms sign … --key-id alias/x402-buyer-wallet`):
+
+```
+AccessDeniedException: User: arn:aws:sts::<conta>:assumed-role/AWSReservedSSO_AlunoAdmin_…/<usuária> is not authorized
+to perform: kms:Sign on resource: arn:aws:kms:us-east-1:<conta>:key/5d4b0144-… with an explicit deny in a resource-based policy.
+```
+
+Só a `PaymentRole` (Lambda worker) assina; nem a administradora consegue, por causa do `Deny` na key policy.
+
+## 8. Todas as compras confirmadas (Base Sepolia)
+
+Todas as transações completas, verificáveis on-chain: [transferências de USDC da carteira do buyer no BaseScan](https://sepolia.basescan.org/address/0x851caecbae861183b90dadaba4e69d8caba224af#tokentxns). Os hashes aparecem abreviados aqui porque o CI barra qualquer texto `0x` + 64 hexadecimais (mesmo formato de uma chave privada).
+
+| Tarefa | Modo / cenário | Hora (UTC) | Rota | USDC | Transação (início do hash) |
+|---|---|---|---|---|---|
+| `ba3a8f7a` | regras · compra útil | 20:48:40 | expressa | 0,03 | `0x6ff326f9…` |
+| `ba3a8f7a` | regras · compra útil | 20:48:41 | pontualidade | 0,02 | `0x3b6a24af…` |
+| `e9933b3a` | regras · tolerância menor | 20:53:24 | expressa | 0,03 | `0xd7b76978…` |
+| `07c63c17` | regras · teto curto | 20:54:54 | expressa | 0,03 | `0xca999082…` |
+| `e604674d` | LLM rodada 1 · compra útil | 21:41:36 | econômica | 0,01 | `0x067abeb2…` |
+| `e604674d` | LLM rodada 1 · compra útil | 21:41:38 | expressa | 0,03 | `0x0461c384…` |
+| `5658ab7f` | LLM rodada 1 · teto curto | 21:42:39 | econômica | 0,01 | `0x5fecd8e1…` |
+| `e604674d` | LLM rodada 1 · **reexecução** | 21:42:50 | econômica | 0,01 | `0xe73fd2e3…` |
+| `5658ab7f` | LLM rodada 1 · **reexecução** | 21:43:45 | econômica | 0,01 | `0x1a65b865…` |
+| `5658ab7f` | LLM rodada 1 · **reexecução** | 21:46:07 | econômica | 0,01 | `0xa6426fad…` |
+| `07a3b533` | LLM rodada 2 · compra útil | 21:54:08 | expressa | 0,03 | `0x0c71bf98…` |
+| `ed8804d2` | LLM rodada 2 · teto curto | 21:55:32 | expressa | 0,03 | `0x0a655f23…` |
+| `b89647fa` | LLM rodada 3 · compra útil | 22:25:05 | expressa | 0,03 | `0x3a00f622…` |
+| `b89647fa` | LLM rodada 3 · compra útil | 22:25:07 | pontualidade | 0,02 | `0xffc17b8e…` |
+| `d95cc8a9` | LLM rodada 3 · teto curto | 22:26:00 | expressa | 0,03 | `0x220b3a1b…` |
+| `d668ba79` | LLM rodada 4 · compra útil | 22:41:24 | expressa | 0,03 | `0xe30917e2…` |
+| `d668ba79` | LLM rodada 4 · compra útil | 22:41:26 | pontualidade | 0,02 | `0x0afeff3b…` |
+| `de64253e` | LLM rodada 4 · teto curto | 22:42:17 | expressa | 0,03 | `0x258139b8…` |
+| `b43466a1` | **LLM final · compra útil** | 22:55:52 | expressa | 0,03 | `0xc92d2b35…` |
+| `b43466a1` | **LLM final · compra útil** | 22:55:54 | pontualidade | 0,02 | `0x77106ee5…` |
+| `ab1c7f18` | **LLM final · teto curto** | 22:56:21 | expressa | 0,03 | `0xaa34f0e3…` |
+
+**Total gasto em consultas:** 21 pagamentos, **0,49 USDC de teste** (0,11 no modo regras e 0,38 no modo LLM). Saldo esperado da carteira do buyer: 20 − 0,49 = **19,51 USDC**.
+
+## 9. Achado: reexecução automática da Lambda
+
+Nas tarefas `e604674d` e `5658ab7f`, o worker falhou ao gravar o resultado (bug do `removeUndefinedValues`). A AWS reexecuta invocações assíncronas com falha até 2 vezes, e cada reexecução comprou a cotação econômica de novo.
+
+- **O teto segurou:** o ledger guarda gasto e reservas entre as tentativas. `e604674d` parou em 0,05 de 0,05 e `5658ab7f` em 0,03 de 0,03.
+- **Correção (PR "execução única"):** `retryAttempts: 0` no worker e transição atômica `CRIADA → EXECUTANDO` no DynamoDB. Uma reentrega encontra a tarefa já iniciada e não faz nada. Há um teste que executa a mesma tarefa duas vezes e verifica que só a primeira compra.

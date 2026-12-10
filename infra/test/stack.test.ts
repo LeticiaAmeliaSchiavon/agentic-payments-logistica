@@ -34,6 +34,10 @@ describe("infra", () => {
     for (const r of publicas) expect((r as any).Properties.AuthorizationType ?? "NONE").toBe("NONE");
   });
 
+  it("worker sem nova tentativa automática (evita compra repetida)", () => {
+    t.hasResourceProperties("AWS::Lambda::EventInvokeConfig", { MaximumRetryAttempts: 0 });
+  });
+
   it("só o worker tem kms:Sign", () => {
     const pols = t.findResources("AWS::IAM::Policy");
     const comSign = Object.entries(pols).filter(([, p]: any) => JSON.stringify(p.Properties.PolicyDocument).includes("kms:Sign"));
