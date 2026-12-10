@@ -8,6 +8,7 @@ import { decidirPorRegras } from "./agent/rules-agent.js";
 import { executarAgenteLLM } from "./agent/llm-agent.js";
 import { coletarDados, montarOpcoes } from "./agent/opcoes.js";
 import { ferramentasAnotadas } from "./agent/anotacoes.js";
+import { semCompraRepetida } from "./agent/sem-repeticao.js";
 import { formatUsdc, parseUsdc } from "./money.js";
 
 export class ErroValidacao extends Error {}
@@ -75,7 +76,7 @@ export async function executarTarefa(deps: {
         modelId: config.bedrockModelId,
         pedido: tarefa.parametros ? `${tarefa.pedido}\nParâmetros: ${JSON.stringify(tarefa.parametros)}` : tarefa.pedido,
         agora: new Date(),
-        ferramentas: ferramentasAnotadas(ferramentas, prazo, params?.toleranciaReais),
+        ferramentas: ferramentasAnotadas(semCompraRepetida(ferramentas), prazo, params?.toleranciaReais),
         fatos: fatosDoEnvio(tarefa.parametros as { coleta?: string; prazo?: string } | undefined),
       });
       resultado = { modo: "llm", ...r, opcoes: montarOpcoes(dados, prazo ?? r.decisao?.prazo, r.decisao?.transportadora) };
