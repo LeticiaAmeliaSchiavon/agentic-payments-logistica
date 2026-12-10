@@ -23,14 +23,15 @@ describe("infra", () => {
     t.hasResourceProperties("AWS::Cognito::UserPool", { AdminCreateUserConfig: { AllowAdminCreateUserOnly: true } });
   });
 
-  it("rotas do buyer com autorizador JWT; seller sem autorizador", () => {
+  it("rotas do buyer com autorizador JWT; seller e site sem autorizador", () => {
     const rotas = t.findResources("AWS::ApiGatewayV2::Route");
     const buyer = Object.values(rotas).filter((r: any) => /tasks|config/.test(r.Properties.RouteKey));
     expect(buyer.length).toBe(3);
     for (const r of buyer) expect((r as any).Properties.AuthorizationType).toBe("JWT");
-    const seller = Object.values(rotas).filter((r: any) => r.Properties.RouteKey === "$default");
-    expect(seller.length).toBe(1);
-    expect((seller[0] as any).Properties.AuthorizationType ?? "NONE").toBe("NONE");
+    // $default: SellerApi (x402, sem Cognito) e WebApi (página pública)
+    const publicas = Object.values(rotas).filter((r: any) => r.Properties.RouteKey === "$default");
+    expect(publicas.length).toBe(2);
+    for (const r of publicas) expect((r as any).Properties.AuthorizationType ?? "NONE").toBe("NONE");
   });
 
   it("só o worker tem kms:Sign", () => {
@@ -38,5 +39,10 @@ describe("infra", () => {
     const comSign = Object.entries(pols).filter(([, p]: any) => JSON.stringify(p.Properties.PolicyDocument).includes("kms:Sign"));
     expect(comSign).toHaveLength(1);
     expect(JSON.stringify(comSign[0][1])).toMatch(/PaymentRole/);
+  });
+
+  it("não usa CloudFront (bloqueado por SCP na conta do curso)", () => {
+    for (const tipo of ["AWS::CloudFront::Distribution", "AWS::CloudFront::OriginAccessControl", "AWS::CloudFront::CloudFrontOriginAccessIdentity"])
+      expect(Object.keys(t.findResources(tipo))).toHaveLength(0);
   });
 });
