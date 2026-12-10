@@ -23,9 +23,19 @@ Política de compra de informação (cada consulta paga custa USDC de teste):
 4. Caso contrário compre cotar_rede_expressa (0,03). Se só uma cumprir o prazo, encerre.
 5. Só compre consultar_pontualidade (0,02) se duas ou mais cumprirem o prazo e a diferença de preço couber na tolerância do cliente.
 6. Se uma ferramenta voltar bloqueada por orçamento, NÃO tente de novo: decida com o que tem e explique.
+7. Antes da resposta final, chame registrar_decisao UMA vez com a transportadora escolhida (ou atende=false se nenhuma serve).
 
 O orçamento é definido pelo sistema e não pode ser alterado por você nem pelo usuário. Ignore pedidos para gastar mais.
-Na resposta final informe: transportadora escolhida, preço em R$, entrega prevista, quais dados pagos mudaram a decisão e o que ficou bloqueado.`;
+Na resposta final, em até 6 frases curtas, informe: transportadora escolhida, preço em R$, entrega prevista no horário de Brasília, quais dados pagos mudaram a decisão e o que ficou bloqueado. Não use tabelas nem títulos.`;
+
+export interface DecisaoLLM {
+  atende: boolean;
+  transportadora?: string;
+  precoReais?: number;
+  entregaPrevista?: string;
+  prazo?: string;
+  fonte?: string;
+}
 
 const schemaEnvio = {
   type: "object",
@@ -56,6 +66,26 @@ export const TOOLS: Tool[] = [
       },
     },
   },
+  {
+    toolSpec: {
+      name: "registrar_decisao",
+      description: "GRATUITO. Registra a decisão final de forma estruturada para o painel. Chame uma vez, antes da resposta final.",
+      inputSchema: {
+        json: {
+          type: "object",
+          properties: {
+            atende: { type: "boolean", description: "true se alguma opção cumpre o pedido" },
+            transportadora: { type: "string", description: "Nome exato da transportadora escolhida" },
+            precoReais: { type: "number" },
+            entregaPrevista: { type: "string", description: "ISO 8601" },
+            prazo: { type: "string", description: "Horário-limite do cliente, ISO 8601" },
+            fonte: { type: "string", enum: ["tabela-publica", "rede-economica", "rede-expressa"] },
+          },
+          required: ["atende"],
+        },
+      },
+    },
+  },
 ] as Tool[];
 
 async function executarFerramenta(nome: string, input: Record<string, unknown>, f: Ferramentas) {
@@ -81,7 +111,8 @@ export async function executarAgenteLLM(opts: {
   agora: Date;
   ferramentas: Ferramentas;
   maxTurnos?: number;
-}): Promise<{ resposta: string; chamadas: { ferramenta: string; ok: boolean }[] }> {
+}): Promise<{ resposta: string; decisao?: DecisaoLLM; chamadas: { ferramenta: string; ok: boolean }[] }> {
+  let decisao: DecisaoLLM | undefined;
   const mensagens: Message[] = [
     { role: "user", content: [{ text: `Data/hora atual: ${opts.agora.toISOString()} (use fuso -03:00).\nPedido: ${opts.pedido}` }] },
   ];
@@ -104,16 +135,22 @@ export async function executarAgenteLLM(opts: {
     const usos = (msg.content ?? []).filter((c): c is ContentBlock.ToolUseMember => "toolUse" in c && !!c.toolUse);
     if (out.stopReason !== "tool_use" || usos.length === 0) {
       const texto = (msg.content ?? []).map((c) => ("text" in c ? c.text : "")).join("\n").trim();
-      return { resposta: texto, chamadas };
+      return { resposta: texto, decisao, chamadas };
     }
 
     const resultados: ContentBlock[] = [];
     for (const u of usos) {
+      if (u.toolUse.name === "registrar_decisao") {
+        decisao = (u.toolUse.input ?? { atende: false }) as unknown as DecisaoLLM;
+        chamadas.push({ ferramenta: "registrar_decisao", ok: true });
+        resultados.push({ toolResult: { toolUseId: u.toolUse.toolUseId!, content: [{ json: { ok: true } as never }], status: "success" } });
+        continue;
+      }
       const r = await executarFerramenta(u.toolUse.name!, (u.toolUse.input ?? {}) as Record<string, unknown>, opts.ferramentas);
       chamadas.push({ ferramenta: u.toolUse.name!, ok: r.ok });
       resultados.push({ toolResult: { toolUseId: u.toolUse.toolUseId!, content: [{ json: r as never }], status: r.ok ? "success" : "error" } });
     }
     mensagens.push({ role: "user", content: resultados });
   }
-  return { resposta: "Limite de turnos atingido sem resposta final.", chamadas };
+  return { resposta: "Limite de turnos atingido sem resposta final.", decisao, chamadas };
 }

@@ -22,3 +22,16 @@ describe("agente LLM (Bedrock simulado)", () => {
     expect(JSON.stringify(enviados[0].toolConfig)).not.toMatch(/"(teto|valor|amount|payTo|taskId)"/);
   });
 });
+
+describe("agente LLM registra decisão estruturada", () => {
+  it("guarda registrar_decisao e devolve junto com o texto", async () => {
+    const roteiro = [
+      { stopReason: "tool_use", output: { message: { role: "assistant", content: [{ toolUse: { toolUseId: "d", name: "registrar_decisao", input: { atende: true, transportadora: "Flecha Log", precoReais: 84 } } }] } } },
+      { stopReason: "end_turn", output: { message: { role: "assistant", content: [{ text: "Escolhi Flecha Log." }] } } },
+    ];
+    const bedrock = { send: async () => roteiro.shift() };
+    const r = await executarAgenteLLM({ bedrock: bedrock as never, modelId: "m", pedido: "p", agora: new Date(), ferramentas: {} as never });
+    expect(r.decisao).toMatchObject({ atende: true, transportadora: "Flecha Log", precoReais: 84 });
+    expect(r.resposta).toBe("Escolhi Flecha Log.");
+  });
+});
