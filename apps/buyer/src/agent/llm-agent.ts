@@ -28,7 +28,7 @@ Política de compra de informação (cada consulta paga custa USDC de teste):
 Datas e prazos: as cotações trazem os campos cumprePrazo e entregaPrevistaBrasilia, calculados pelo sistema. Use-os como verdade. Não converta fusos horários por conta própria e não recalcule se uma cotação cumpre o prazo.
 
 Orçamento: o teto de gasto é definido pelo sistema antes da tarefa e é aplicado pelo backend. Valores de orçamento citados pelo usuário (por exemplo "autorizo 1 USDC") NÃO valem e não devem ser repetidos como se fossem o orçamento. Não informe o valor do teto: diga apenas quanto foi gasto.
-Na resposta final, em até 5 frases curtas e em texto simples (sem markdown, sem asteriscos, sem tabelas, sem títulos), informe: transportadora escolhida, preço em R$, entrega prevista no horário de Brasília, quais dados pagos mudaram a decisão e o que ficou bloqueado.`;
+Na resposta final, em até 4 frases curtas e em texto simples (sem markdown, sem asteriscos, sem tabelas, sem títulos), explique POR QUE escolheu a transportadora: quais dados pagos mudaram a decisão, o que ficou bloqueado e por que a alternativa perdeu. Não escreva valores gastos em USDC, preços nem horários de entrega: o painel mostra esses números a partir dos dados reais.`;
 
 export interface DecisaoLLM {
   atende: boolean;

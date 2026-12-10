@@ -33,5 +33,6 @@ describe("anotações para o modelo", () => {
   it("o prompt manda ignorar orçamento citado pelo usuário e usar os campos calculados", () => {
     expect(SYSTEM_PROMPT).toMatch(/NÃO valem/);
     expect(SYSTEM_PROMPT).toMatch(/cumprePrazo e entregaPrevistaBrasilia/);
+    expect(SYSTEM_PROMPT).toMatch(/Não escreva valores gastos em USDC, preços nem horários/);
   });
 });
