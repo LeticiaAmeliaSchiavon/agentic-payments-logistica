@@ -66,7 +66,21 @@ export function createSellerApp(opts: SellerOptions) {
   const network = opts.network ?? BASE_SEPOLIA;
   const agora = opts.agora ?? (() => new Date());
   const facilitator =
-    opts.facilitator ?? new HTTPFacilitatorClient({ url: opts.facilitatorUrl ?? "https://x402.org/facilitator" });
+    opts.facilitator ??
+    new HTTPFacilitatorClient({ url: opts.facilitatorUrl ?? "https://x402.org/facilitator", timeoutMs: 10_000 });
+
+  // Sincronização com o facilitador (GET /supported) feita por nós, e não em segundo plano
+  // pelo middleware: na Lambda, uma promessa pendente "congela" entre invocações e estoura o
+  // timeout na requisição seguinte. Na Lambda, aguardamos `pronto()` durante o INIT.
+  const resourceServer = new x402ResourceServer(facilitator).register(network, new ExactEvmScheme());
+  let sincronizacao: Promise<void> | null = null;
+  const pronto = () => {
+    sincronizacao ??= resourceServer.initialize().catch((e) => {
+      sincronizacao = null; // permite nova tentativa na próxima requisição
+      throw e;
+    });
+    return sincronizacao;
+  };
 
   const accepts = (price: string) => [{ scheme: "exact", price: `$${price}`, network, payTo: opts.payTo }];
 
@@ -87,6 +101,15 @@ export function createSellerApp(opts: SellerOptions) {
   );
 
   // --- Rotas PAGAS (x402 v2) ---
+  app.locals.x402Pronto = pronto;
+  app.use(async (_req, res, next) => {
+    try {
+      await pronto();
+      next();
+    } catch (e) {
+      res.status(503).json({ erro: "facilitador x402 indisponível, tente novamente", detalhe: (e as Error).message });
+    }
+  });
   app.use(
     paymentMiddleware(
       {
@@ -106,7 +129,10 @@ export function createSellerApp(opts: SellerOptions) {
           mimeType: "application/json",
         },
       },
-      new x402ResourceServer(facilitator).register(network, new ExactEvmScheme()),
+      resourceServer,
+      undefined,
+      undefined,
+      false, // a sincronização é controlada por `pronto()` acima
     ),
   );
 
