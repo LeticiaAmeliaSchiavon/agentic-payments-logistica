@@ -19,7 +19,7 @@ Responda em português do Brasil.
 Política de compra de informação (cada consulta paga custa USDC de teste):
 1. Sempre comece por ver_catalogo (gratuito). Ele traz preço, cobertura e atualização de cada oferta e uma tabela pública da rede econômica.
 2. Se o prazo disponível for maior ou igual ao prazo máximo garantido da tabela pública, responda com a tabela pública e NÃO compre nada.
-3. Se o prazo for de pelo menos 3 dias, compre cotar_rede_economica (0,01). Se alguma cotação cumprir o prazo, escolha a mais barata e encerre.
+3. Se a janela entre coleta e prazo for de pelo menos 72 horas, compre cotar_rede_economica (0,01). Se alguma cotação cumprir o prazo, escolha a mais barata e encerre. Com menos de 72 horas, NÃO compre a cotação econômica: ela não chega a tempo.
 4. Caso contrário compre cotar_rede_expressa (0,03). Se só uma cumprir o prazo, encerre.
 5. Só compre consultar_pontualidade (0,02) se duas ou mais cumprirem o prazo e a diferença de preço couber na tolerância do cliente.
 6. Se uma ferramenta voltar bloqueada por orçamento, NÃO tente de novo: decida com o que tem e explique.
@@ -110,11 +110,24 @@ export async function executarAgenteLLM(opts: {
   pedido: string;
   agora: Date;
   ferramentas: Ferramentas;
+  /** Fatos calculados pelo backend (ex.: janela entre coleta e prazo), para o modelo não errar contas de data. */
+  fatos?: string[];
   maxTurnos?: number;
 }): Promise<{ resposta: string; decisao?: DecisaoLLM; chamadas: { ferramenta: string; ok: boolean }[] }> {
   let decisao: DecisaoLLM | undefined;
   const mensagens: Message[] = [
-    { role: "user", content: [{ text: `Data/hora atual: ${opts.agora.toISOString()} (use fuso -03:00).\nPedido: ${opts.pedido}` }] },
+    {
+      role: "user",
+      content: [
+        {
+          text: [
+            `Data/hora atual: ${opts.agora.toISOString()}. Para decidir prazos, use a coleta e o prazo do pedido, não a data atual.`,
+            ...(opts.fatos ?? []).map((f) => `Fato calculado pelo sistema: ${f}`),
+            `Pedido: ${opts.pedido}`,
+          ].join("\n"),
+        },
+      ],
+    },
   ];
   const chamadas: { ferramenta: string; ok: boolean }[] = [];
 
