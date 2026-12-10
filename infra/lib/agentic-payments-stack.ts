@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import * as kms from "aws-cdk-lib/aws-kms";
+import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as cognito from "aws-cdk-lib/aws-cognito";
@@ -17,6 +18,11 @@ const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 export interface AgenticPaymentsProps extends StackProps {
   /** Endereço público que recebe os pagamentos do seller. */
   sellerPayTo: string;
+  /**
+   * Nome do segredo no Secrets Manager com a chave da API CDP ({"id","privateKey"}).
+   * Se informado, o seller usa o facilitador CDP da Coinbase; senão, o público x402.org.
+   */
+  cdpSecretName?: string;
   /** ARN de um principal (usuário/role SSO) que pode assumir a PaymentRole para usar a CLI. Opcional. */
   cliPrincipalArn?: string;
   bedrockModelId?: string;
@@ -51,8 +57,13 @@ export class AgenticPaymentsStack extends Stack {
       environment: {
         SELLER_PAY_TO: props.sellerPayTo,
         FACILITATOR_URL: props.facilitatorUrl ?? "https://x402.org/facilitator",
+        ...(props.cdpSecretName ? { CDP_SECRET_NAME: props.cdpSecretName } : {}),
       },
     });
+    if (props.cdpSecretName) {
+      // Só a Lambda do seller lê a chave CDP. O segredo é criado à mão (fora do Git e do CDK).
+      secretsmanager.Secret.fromSecretNameV2(this, "CdpApiKey", props.cdpSecretName).grantRead(sellerFn);
+    }
     const sellerApi = new HttpApi(this, "SellerApi", {
       description: "Seller x402 (sem Cognito: qualquer cliente x402 consulta e paga)",
       corsPreflight: {
