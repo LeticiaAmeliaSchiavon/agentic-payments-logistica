@@ -7,6 +7,7 @@ import { criarFerramentas, type ParametrosEnvio } from "./seller-tools.js";
 import { decidirPorRegras } from "./agent/rules-agent.js";
 import { executarAgenteLLM } from "./agent/llm-agent.js";
 import { coletarDados, montarOpcoes } from "./agent/opcoes.js";
+import { ferramentasAnotadas } from "./agent/anotacoes.js";
 import { formatUsdc, parseUsdc } from "./money.js";
 
 export class ErroValidacao extends Error {}
@@ -64,7 +65,8 @@ export async function executarTarefa(deps: {
   try {
     const fp = criarFetchPagante({ config, ledger, taskId, signer });
     const { ferramentas, dados } = coletarDados(criarFerramentas(config.sellerBaseUrl, fp));
-    const prazo = (tarefa.parametros as { prazo?: string } | undefined)?.prazo;
+    const params = tarefa.parametros as { prazo?: string; toleranciaReais?: number } | undefined;
+    const prazo = params?.prazo;
     let resultado: Record<string, unknown>;
     if (config.agentMode === "llm") {
       if (!deps.bedrock) throw new Error("Bedrock não configurado");
@@ -73,7 +75,7 @@ export async function executarTarefa(deps: {
         modelId: config.bedrockModelId,
         pedido: tarefa.parametros ? `${tarefa.pedido}\nParâmetros: ${JSON.stringify(tarefa.parametros)}` : tarefa.pedido,
         agora: new Date(),
-        ferramentas,
+        ferramentas: ferramentasAnotadas(ferramentas, prazo, params?.toleranciaReais),
         fatos: fatosDoEnvio(tarefa.parametros as { coleta?: string; prazo?: string } | undefined),
       });
       resultado = { modo: "llm", ...r, opcoes: montarOpcoes(dados, prazo ?? r.decisao?.prazo, r.decisao?.transportadora) };
