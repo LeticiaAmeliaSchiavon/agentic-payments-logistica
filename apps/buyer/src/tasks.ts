@@ -38,6 +38,16 @@ export function validarParametros(p: unknown): ParametrosEnvio {
   return x as ParametrosEnvio;
 }
 
+/** Contas de data feitas no backend e entregues ao modelo como fatos. */
+export function fatosDoEnvio(p: { coleta?: string; prazo?: string } | undefined): string[] {
+  if (!p?.coleta || !p?.prazo) return [];
+  const horas = (Date.parse(p.prazo) - Date.parse(p.coleta)) / 3_600_000;
+  if (!Number.isFinite(horas)) return [];
+  return [
+    `janela entre coleta e prazo = ${horas.toFixed(0)} horas (${(horas / 24).toFixed(1).replace(".", ",")} dias); ${horas >= 72 ? "a rede econômica pode chegar a tempo" : "menor que 72 horas: a rede econômica (3 a 5 dias) não chega a tempo"}.`,
+  ];
+}
+
 export async function executarTarefa(deps: {
   taskId: string;
   config: BuyerConfig;
@@ -64,6 +74,7 @@ export async function executarTarefa(deps: {
         pedido: tarefa.parametros ? `${tarefa.pedido}\nParâmetros: ${JSON.stringify(tarefa.parametros)}` : tarefa.pedido,
         agora: new Date(),
         ferramentas,
+        fatos: fatosDoEnvio(tarefa.parametros as { coleta?: string; prazo?: string } | undefined),
       });
       resultado = { modo: "llm", ...r, opcoes: montarOpcoes(dados, prazo ?? r.decisao?.prazo, r.decisao?.transportadora) };
     } else {

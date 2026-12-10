@@ -6,7 +6,15 @@ import {
   QueryCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
-import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
+import { ConditionalCheckFailedException, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
+
+/**
+ * Document client com marshalling tolerante: campos opcionais ausentes (undefined)
+ * nos resultados do agente são omitidos em vez de derrubar a gravação.
+ */
+export function criarDocClient(client: DynamoDBClient): DynamoDBDocumentClient {
+  return DynamoDBDocumentClient.from(client, { marshallOptions: { removeUndefinedValues: true } });
+}
 
 /**
  * Ledger de orçamento por tarefa. Valores em micro-USDC (inteiros).
