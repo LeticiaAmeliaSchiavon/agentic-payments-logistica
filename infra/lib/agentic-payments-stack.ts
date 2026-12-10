@@ -11,10 +11,6 @@ import { NodejsFunction, OutputFormat, type NodejsFunctionProps } from "aws-cdk-
 import { CorsHttpMethod, HttpApi, HttpMethod } from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
-import * as s3 from "aws-cdk-lib/aws-s3";
-import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
-import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
-import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -179,35 +175,27 @@ export class AgenticPaymentsStack extends Stack {
     buyerApi.addRoutes({ path: "/tasks/{id}", methods: [HttpMethod.GET], integration: apiInt });
     buyerApi.addRoutes({ path: "/config", methods: [HttpMethod.GET], integration: apiInt });
 
-    // ---------------- Frontend estático (S3 + CloudFront) ----------------
-    const site = new s3.Bucket(this, "Site", {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      enforceSSL: true,
-      removalPolicy: RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
-    });
-    const dist = new cloudfront.Distribution(this, "SiteCdn", {
-      defaultRootObject: "index.html",
-      defaultBehavior: {
-        origin: origins.S3BucketOrigin.withOriginAccessControl(site),
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+    // ---------------- Frontend (Lambda + API Gateway) ----------------
+    // A conta do curso bloqueia CloudFront por SCP; servimos a página única por uma Lambda.
+    const webFn = new NodejsFunction(this, "WebFn", {
+      ...comum,
+      memorySize: 256,
+      entry: path.join(raiz, "apps/buyer/src/handlers/web-lambda.ts"),
+      timeout: Duration.seconds(5),
+      bundling: { ...comum.bundling, loader: { ".html": "text" } },
+      environment: {
+        COGNITO_REGION: this.region,
+        USER_POOL_CLIENT_ID: userPoolClient.userPoolClientId,
+        BUYER_API_URL: buyerApi.apiEndpoint,
+        SELLER_API_URL: sellerApi.apiEndpoint,
       },
     });
-    new s3deploy.BucketDeployment(this, "SiteDeploy", {
-      destinationBucket: site,
-      distribution: dist,
-      sources: [
-        s3deploy.Source.asset(path.join(raiz, "apps/web")),
-        s3deploy.Source.jsonData("config.json", {
-          region: this.region,
-          userPoolClientId: userPoolClient.userPoolClientId,
-          buyerApiUrl: buyerApi.apiEndpoint,
-          sellerApiUrl: sellerApi.apiEndpoint,
-        }),
-      ],
+    const webApi = new HttpApi(this, "WebApi", {
+      description: "Frontend estático (a página é pública; as ações exigem login no Cognito)",
+      defaultIntegration: new HttpLambdaIntegration("WebInt", webFn),
     });
 
-    new CfnOutput(this, "SiteUrl", { value: `https://${dist.distributionDomainName}` });
+    new CfnOutput(this, "SiteUrl", { value: webApi.apiEndpoint });
     new CfnOutput(this, "SellerApiUrl", { value: sellerApi.apiEndpoint });
     new CfnOutput(this, "BuyerApiUrl", { value: buyerApi.apiEndpoint });
     new CfnOutput(this, "UserPoolId", { value: userPool.userPoolId });

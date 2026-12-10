@@ -5,7 +5,7 @@
 Os dados de negócio são **fictícios** (`apps/seller/src/data.ts`). O pagamento usa **USDC de teste**.
 
 ```
-[Web S3+CloudFront] --login--> [Cognito: só convite]
+[Web: Lambda + API Gateway] --login--> [Cognito: só convite]
         │ access token
         ▼
 [API Gateway BuyerApi + autorizador JWT] -> [Lambda BuyerApi] --Invoke(Event)--> [Lambda Worker / PaymentRole]
@@ -160,6 +160,6 @@ Veja [docs/viabilidade.md](docs/viabilidade.md) (cálculo em `scripts/viabilidad
 
 ```
 apps/seller   API x402 (Express) · apps/buyer  agente, KMS, ledger, Lambdas, CLI
-apps/web      frontend estático  · infra       CDK
+apps/web      página única (servida por Lambda) · infra  CDK
 docs/         cenários, evidências e viabilidade · test-utils  facilitador/KMS falsos
 ```

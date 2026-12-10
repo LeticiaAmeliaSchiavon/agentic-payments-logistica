@@ -5,8 +5,8 @@ Projeto: desafio "Agentic Payments com x402", trilha **Logística**. Monorepo np
 ## Mapa
 - `apps/seller` — API Express com 3 rotas pagas (x402 v2, Base Sepolia) + `/catalogo` gratuito.
 - `apps/buyer` — agente (regras ou Bedrock), signer KMS, ledger de orçamento, Lambdas e CLI.
-- `apps/web` — frontend estático (login Cognito, Opções avançadas com o teto).
-- `infra` — CDK (KMS, DynamoDB, Cognito, API Gateway, Lambda, S3/CloudFront).
+- `apps/web` — página única (login Cognito, Opções avançadas com o teto), servida pela Lambda `web-lambda.ts`.
+- `infra` — CDK (KMS, DynamoDB, Cognito, API Gateway, Lambda). Sem CloudFront: a conta do curso o bloqueia por SCP.
 - `test-utils` — facilitador e KMS **falsos**, só para testes.
 
 ## Comandos
