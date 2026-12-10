@@ -431,7 +431,8 @@ function decisao(t) {
     : `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="var(--petroleo)"/><path d="M7.5 13.5l3.8 3.8 7.2-8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const linha = [d.precoReais != null ? (r.fonte === "tabela-publica" || d.fonte === "tabela-publica" ? `até ${brl(d.precoReais)}` : brl(d.precoReais)) : "", d.entregaPrevista ? `entrega ${quando(d.entregaPrevista)}` : ""].filter(Boolean).join(", ");
   const explicacao = r.modo === "llm"
-    ? `<p class="fala">${esc(r.resposta || "").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</p>`
+    ? `<p class="fala">${esc(r.resposta || "").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</p>` +
+      (r.uso ? `<p class="nota">Modelo: ${r.uso.chamadasModelo} chamadas, ${r.uso.tokensEntrada.toLocaleString("pt-BR")} tokens de entrada e ${r.uso.tokensSaida.toLocaleString("pt-BR")} de saída.</p>` : "")
     : `<ul class="motivos">${(r.justificativa || []).map((j) => `<li>${esc(j)}</li>`).join("")}</ul>`;
   return `
   <div class="superficie decisao">
