@@ -88,8 +88,22 @@ export function criarFetchPagante(opts: {
         tx: ctx.settleResponse.transaction,
         rede: ctx.settleResponse.network,
       });
+    } else if (ctx.settleResponse?.transaction) {
+      // Falha COM hash de transação: o dinheiro pode ter saído. Mantemos a reserva
+      // (continua contando contra o teto) e registramos para conciliação manual.
+      const p = pendente;
+      pendente = null;
+      await ledger.registrar(taskId, {
+        tipo: "PAGAMENTO_INCERTO",
+        rota: p.rota,
+        valorUSDC: formatUsdc(p.valor),
+        motivo: ctx.settleResponse.errorReason,
+        detalhe: ctx.settleResponse.errorMessage,
+        tx: ctx.settleResponse.transaction,
+      });
     } else {
-      await liberar(ctx.settleResponse?.errorReason ?? ctx.error?.message ?? "pagamento não liquidado");
+      const sr = ctx.settleResponse;
+      await liberar([sr?.errorReason, sr?.errorMessage].filter(Boolean).join(": ") || ctx.error?.message || "pagamento não liquidado");
     }
   });
 

@@ -35,7 +35,7 @@ export interface Tarefa {
 
 export interface Evento {
   ts: string;
-  tipo: "PAGAMENTO_AUTORIZADO" | "PAGAMENTO_BLOQUEADO" | "PAGAMENTO_CONFIRMADO" | "PAGAMENTO_LIBERADO" | "INFO";
+  tipo: "PAGAMENTO_AUTORIZADO" | "PAGAMENTO_BLOQUEADO" | "PAGAMENTO_CONFIRMADO" | "PAGAMENTO_LIBERADO" | "PAGAMENTO_INCERTO" | "INFO";
   [k: string]: unknown;
 }
 

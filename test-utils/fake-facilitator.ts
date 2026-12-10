@@ -6,7 +6,10 @@ import { verifyTypedData } from "viem";
  * (com viem), mas "liquida" sem tocar a blockchain.
  * NÃO use fora de testes.
  */
-export function createFakeFacilitator(network = "eip155:84532"): FacilitatorClient & { settled: unknown[] } {
+export function createFakeFacilitator(
+  network = "eip155:84532",
+  opts: { liquidacao?: "ok" | "falha-com-tx" } = {},
+): FacilitatorClient & { settled: unknown[] } {
   const settled: unknown[] = [];
   const checar = async (payload: any, req: any) => {
     const auth = payload?.payload?.authorization;
@@ -59,6 +62,8 @@ export function createFakeFacilitator(network = "eip155:84532"): FacilitatorClie
       const r = await checar(payload, req);
       if (!r.ok) return { success: false, errorReason: r.motivo, transaction: "", network: req.network };
       const tx = `0x${(settled.length + 1).toString(16).padStart(64, "f")}`;
+      if (opts.liquidacao === "falha-com-tx")
+        return { success: false, errorReason: "invalid_exact_evm_transaction_failed", errorMessage: "receipt timeout", transaction: tx, network: req.network };
       settled.push({ tx, amount: req.amount, payTo: req.payTo });
       return { success: true, payer: r.payer, transaction: tx, network: req.network };
     },
