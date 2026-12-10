@@ -7,6 +7,8 @@
     "build": "esbuild src/lambda.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/lambda.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\""
   },
   "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.1188.0",
+    "@coinbase/x402": "^2.1.0",
     "@x402/core": "^2.33.0",
     "@x402/evm": "^2.33.0",
     "@x402/express": "^2.33.0",

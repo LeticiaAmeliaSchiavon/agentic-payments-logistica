@@ -46,3 +46,22 @@ describe("infra", () => {
       expect(Object.keys(t.findResources(tipo))).toHaveLength(0);
   });
 });
+
+describe("infra com facilitador CDP", () => {
+  const app2 = new App({ context: { "aws:cdk:bundling-stacks": [] } });
+  const t2 = Template.fromStack(
+    new AgenticPaymentsStack(app2, "T2", {
+      env: { account: "123456789012", region: "us-east-1" },
+      sellerPayTo: "0x000000000000000000000000000000000000dEaD",
+      cdpSecretName: "x402/cdp-api-key",
+    }),
+  );
+  it("só o seller pode ler o segredo CDP", () => {
+    const pols = Object.values(t2.findResources("AWS::IAM::Policy")).filter((p: any) =>
+      JSON.stringify(p.Properties.PolicyDocument).includes("secretsmanager:GetSecretValue"),
+    );
+    expect(pols).toHaveLength(1);
+    expect(JSON.stringify(pols[0])).toMatch(/SellerFn/);
+    expect(JSON.stringify(pols[0])).toMatch(/x402\/cdp-api-key/);
+  });
+});

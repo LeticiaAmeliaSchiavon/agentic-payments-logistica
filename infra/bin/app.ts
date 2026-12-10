@@ -14,6 +14,7 @@ if (!sellerPayTo) {
     env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_DEFAULT_REGION ?? "us-east-1" },
     sellerPayTo,
     cliPrincipalArn: app.node.tryGetContext("cliPrincipalArn"),
+    cdpSecretName: app.node.tryGetContext("cdpSecretName"),
     agentMode: app.node.tryGetContext("agentMode") ?? "llm",
     bedrockModelId: app.node.tryGetContext("bedrockModelId"),
   });

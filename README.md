@@ -60,8 +60,16 @@ npx cdk deploy \
   -c sellerPayTo=0xEnderecoQueRecebe \
   -c agentMode=llm \
   -c bedrockModelId=<id do modelo/perfil de inferência habilitado na sua conta> \
-  -c cliPrincipalArn=arn:aws:iam::<conta>:role/<sua-role-SSO>   # opcional: permite usar a CLI
+  -c cliPrincipalArn=arn:aws:iam::<conta>:role/<sua-role-SSO> \  # opcional: permite usar a CLI
+  -c cdpSecretName=x402/cdp-api-key                              # recomendado: facilitador CDP
 ```
+
+### Facilitador x402
+
+| Opção | Quando usar |
+|---|---|
+| **CDP (Coinbase)**, recomendado | `-c cdpSecretName=x402/cdp-api-key`. Crie uma *Secret API Key* em portal.cdp.coinbase.com (Ed25519, sem permissões extras) e guarde o JSON baixado direto no Secrets Manager: `aws secretsmanager create-secret --name x402/cdp-api-key --secret-string file://cdp_api_key.json`; depois apague o arquivo. Só a Lambda do seller pode ler o segredo. |
+| x402.org (público) | Sem `cdpSecretName`. Não exige cadastro, mas depende de a carteira do facilitador ter ETH na Base Sepolia. Em 10/12/2026 ela estava sem saldo (`gas required exceeds allowance`), e as liquidações falhavam. |
 
 Saídas: `SiteUrl`, `SellerApiUrl`, `BuyerApiUrl`, `UserPoolId`, `UserPoolClientId`, `WalletKeyId`, `PaymentRoleArn`.
 
@@ -87,7 +95,7 @@ Tudo pela URL da AWS: abra `SiteUrl`, entre com a conta convidada, ajuste **Opç
 
 ## 3. Integração x402
 
-- **Seller:** `paymentMiddleware` do `@x402/express`, esquema `exact`, rede `eip155:84532`, preço fixo por rota, facilitador `https://x402.org/facilitator`.
+- **Seller:** `paymentMiddleware` do `@x402/express`, esquema `exact`, rede `eip155:84532`, preço fixo por rota. Facilitador CDP (chave no Secrets Manager) ou `https://x402.org/facilitator`; veja "Facilitador x402".
 - **Buyer:** `@x402/fetch` + `x402Client` com `ExactEvmScheme(signerKMS)`. O signer implementa `signTypedData`: faz `hashTypedData` → `kms:Sign` (`MessageType=DIGEST`) → DER→(r,s), normalização low‑s e descoberta de `v` por recuperação.
 - **Evidência das ofertas 402:** `curl -i` nas três rotas do `SellerApiUrl` (cole as saídas em [docs/evidencias.md](docs/evidencias.md)).
 - **Compra confirmada:** o evento `PAGAMENTO_CONFIRMADO` da tarefa traz o `tx`. Abra em `https://sepolia.basescan.org/tx/<tx>` e registre o JSON devolvido ao buyer.
