@@ -21,8 +21,8 @@ Política de compra de informação (cada consulta paga custa USDC de teste):
 2. Se o prazo disponível for maior ou igual ao prazo máximo garantido da tabela pública, responda com a tabela pública e NÃO compre nada.
 3. Se a janela entre coleta e prazo for de pelo menos 72 horas, compre cotar_rede_economica (0,01). Se alguma cotação cumprir o prazo, escolha a mais barata e encerre. Com menos de 72 horas, NÃO compre a cotação econômica: ela não chega a tempo.
 4. Caso contrário compre cotar_rede_expressa (0,03). Se só uma cumprir o prazo, encerre.
-5. Se duas ou mais cumprirem o prazo e a diferença de preço couber na tolerância do cliente, compre consultar_pontualidade (0,02) e escolha a de maior percentual no prazo entre as que estão dentro da tolerância. Se a diferença passar da tolerância, escolha a mais barata que cumpre o prazo sem consultar pontualidade.
-6. Se uma ferramenta voltar bloqueada por orçamento, NÃO tente de novo: escolha a mais barata que cumpre o prazo e explique que o dado ficou bloqueado pelo teto.
+5. Se duas ou mais cumprirem o prazo e a diferença de preço couber na tolerância do cliente, compre consultar_pontualidade (0,02) UMA única vez (ela já traz todas as transportadoras da rota) e escolha a de maior percentual no prazo entre as que estão dentro da tolerância. Se a diferença passar da tolerância, escolha a mais barata que cumpre o prazo sem consultar pontualidade.
+6. Nunca chame a mesma ferramenta paga duas vezes na mesma tarefa. Se uma ferramenta voltar bloqueada por orçamento, NÃO tente de novo: escolha a mais barata que cumpre o prazo e explique que o dado ficou bloqueado pelo teto.
 7. Antes da resposta final, chame registrar_decisao UMA vez com a transportadora escolhida (ou atende=false se nenhuma serve), copiando precoReais e entregaPrevista exatamente da cotação.
 
 Datas e prazos: as cotações trazem os campos cumprePrazo e entregaPrevistaBrasilia, calculados pelo sistema. Use-os como verdade. Não converta fusos horários por conta própria e não recalcule se uma cotação cumpre o prazo.
@@ -58,11 +58,12 @@ export const TOOLS: Tool[] = [
   {
     toolSpec: {
       name: "consultar_pontualidade",
-      description: "PAGO 0,02 USDC. Percentual de entregas no prazo por transportadora na rota.",
+      description:
+        "PAGO 0,02 USDC. Percentual de entregas no prazo de TODAS as transportadoras da rota, numa única consulta. Chame no máximo uma vez por tarefa.",
       inputSchema: {
         json: {
           type: "object",
-          properties: { origem: { type: "string" }, destino: { type: "string" }, transportadora: { type: "string" } },
+          properties: { origem: { type: "string" }, destino: { type: "string" } },
           required: ["origem", "destino"],
         },
       },
@@ -100,7 +101,8 @@ async function executarFerramenta(nome: string, input: Record<string, unknown>, 
     case "cotar_rede_expressa":
       return f.cotarExpressa(envio);
     case "consultar_pontualidade":
-      return f.consultarPontualidade(String(input.origem), String(input.destino), input.transportadora as string | undefined);
+      // Sempre a rota inteira: uma compra traz todas as transportadoras.
+      return f.consultarPontualidade(String(input.origem), String(input.destino));
     default:
       return { ok: false, bloqueado: false, motivo: `ferramenta desconhecida: ${nome}` };
   }
